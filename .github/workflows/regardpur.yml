@@ -109,3 +109,15 @@ jobs:
         run: |
           TAG=${{ (github.ref_name == 'main' || github.ref_name == 'master') && 'regardpur' || 'regardpur-test' }}
           gh release upload "$TAG" dist/RegardPur_Essai_30_jours.zip dist/RegardPur_Essai_30_jours_Installation.exe --clobber -R "${{ github.repository }}"
+
+      # Fichier de version : Regard Pur le lit au demarrage pour proposer la mise a jour
+      - name: Publier le fichier de version
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node -p "require('./package.json').version")
+          echo "{\"version\": \"$V\"}" > version.json
+          cat version.json
+          TAG=${{ (github.ref_name == 'main' || github.ref_name == 'master') && 'regardpur' || 'regardpur-test' }}
+          gh release upload "$TAG" version.json --clobber -R "${{ github.repository }}"

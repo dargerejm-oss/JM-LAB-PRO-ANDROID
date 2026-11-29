@@ -61,7 +61,73 @@ app.whenReady().then(() => {
     catch (e) { return new Response('introuvable', {status: 404}); }
   });
   createWindow();
+  // mise a jour : on regarde une fois, quelques secondes apres le demarrage (sans gener l'ouverture)
+  setTimeout(() => { verifierMiseAJour().catch(() => {}); }, 6000);
 });
+
+// ---------------------------------------------------------------- mise a jour (comme les applis Android)
+// GitHub publie version.json a cote des installateurs. Si une version plus recente existe, une fenetre le propose :
+// l'installateur (complet ou essai, selon la version installee) est telecharge, lance, et Regard Pur se ferme.
+// Rien n'est envoye : on lit seulement le petit fichier de version.
+const DEPOT_RP = 'https://github.com/dargerejm-oss/JM-LAB-PRO-ANDROID/releases/download/regardpur/';
+function plusRecente(a, b) {
+  const x = String(a).split('.').map(n => parseInt(n, 10) || 0), y = String(b).split('.').map(n => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); }
+  return false;
+}
+async function verifierMiseAJour() {
+  if (!app.isPackaged || !win) return;
+  const r = await fetch(DEPOT_RP + 'version.json', {cache: 'no-store'});
+  if (!r.ok) return;
+  const v = String((await r.json()).version || '');
+  if (!v || !plusRecente(v, app.getVersion())) return;
+  const essai = joursEssai() !== null;
+  const portable = !!process.env.PORTABLE_EXECUTABLE_FILE;
+  const choix = await dialog.showMessageBox(win, {
+    type: 'info', title: 'Regard Pur', buttons: ['Installer maintenant', 'Plus tard'], defaultId: 0, cancelId: 1,
+    message: `Nouvelle version ${v} disponible`,
+    detail: portable
+      ? 'Touche « Installer maintenant » : la nouvelle version (fichier ZIP) se télécharge dans ton navigateur. Tes photos ne bougent pas.'
+      : 'Touche « Installer maintenant » : elle se télécharge, puis l\'installation démarre et Regard Pur se ferme. Tes photos et tes séances ne bougent pas.'
+  });
+  if (choix.response !== 0) return;
+  if (portable) { shell.openExternal(DEPOT_RP + (essai ? 'RegardPur_Essai_30_jours.zip' : 'RegardPur.zip')); return; }
+  const nom = essai ? 'RegardPur_Essai_30_jours_Installation.exe' : 'RegardPur_Installation.exe';
+  const dest = path.join(app.getPath('temp'), nom);
+  const titreAvant = win.getTitle();
+  try {
+    const rep = await fetch(DEPOT_RP + nom);
+    if (!rep.ok || !rep.body) throw new Error('téléchargement refusé');
+    const total = Number(rep.headers.get('content-length')) || 0;
+    const out = fs.createWriteStream(dest);
+    let recu = 0, dernier = -1;
+    const lecteur = rep.body.getReader();
+    for (;;) {
+      const {done, value} = await lecteur.read();
+      if (done) break;
+      if (!out.write(Buffer.from(value))) await new Promise(ok => out.once('drain', ok));
+      recu += value.length;
+      if (total) {
+        const pct = Math.floor(100 * recu / total);
+        if (pct !== dernier) { dernier = pct; win.setProgressBar(recu / total); win.setTitle(`Regard Pur — téléchargement de la mise à jour : ${pct} %`); }
+      }
+    }
+    await new Promise((ok, ko) => { out.end(ok); out.on('error', ko); });
+    if (total && fs.statSync(dest).size !== total) throw new Error('fichier incomplet');
+    win.setProgressBar(-1); win.setTitle(titreAvant);
+    await dialog.showMessageBox(win, {type: 'info', title: 'Regard Pur', buttons: ['OK'], message: 'Mise à jour téléchargée',
+      detail: 'L\'installation va démarrer et Regard Pur va se fermer. Garde le même dossier d\'installation.'});
+    const err = await shell.openPath(dest);
+    if (err) throw new Error(err);
+    setTimeout(() => app.quit(), 1500);
+  } catch (e) {
+    win.setProgressBar(-1); win.setTitle(titreAvant);
+    try { fs.unlinkSync(dest); } catch (x) {}
+    dialog.showMessageBox(win, {type: 'warning', title: 'Regard Pur', buttons: ['Ouvrir la page', 'Fermer'], message: 'La mise à jour n\'a pas pu se télécharger',
+      detail: 'Tu peux la télécharger toi-même : le bouton ouvre le lien dans ton navigateur.'})
+      .then(c => { if (c.response === 0) shell.openExternal(DEPOT_RP + nom); });
+  }
+}
 app.on('window-all-closed', () => app.quit());
 
 async function walk(dir, out, depth) {
