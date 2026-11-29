@@ -62,3 +62,11 @@ quand l'utilisateur dit « 95 % » (commit SANS [skip ci], version dans package.
 3-4. FAITS (AUDIT_PHOTOS_PRO et les 4 autres outils Python).
 5. Outils selon le type de photo, « garder les N meilleures », ciel + recadrage auto, style Lightroom (XMP) ET DxO (.dop, attendre des exemples), vrais RAW, version anglaise, puis manuel PDF + aide FR/EN.
 Les outils Python de l'utilisateur ne vont JAMAIS dans le dépôt (public) : les redemander s'ils ne sont plus dans le dossier temporaire.
+
+### Regard Pur — version d'essai 30 jours (3.10.1)
+- `projets/RegardPur/app/essai.json` : {"jours": 0} = version complète ; le workflow fabrique ensuite l'essai avec {"jours": 30}
+  (RegardPur_Essai_30_jours_Installation.exe / .zip). `main.js` : `joursEssai()` (état dans userData/essai_etat.json),
+  titre de fenêtre « version d'essai : N jours restants », page « essai terminé » au bout de 30 jours.
+- Publication : la branche fabrique sur `regardpur-test`, puis recopier les 4 fichiers vers la publication `regardpur`
+  (télécharger depuis regardpur-test, puis les déposer sur regardpur en remplaçant les anciens).
+- Pas de mise à jour automatique dans Regard Pur (proposée à l'utilisateur, pas encore faite).
