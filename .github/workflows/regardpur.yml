@@ -86,3 +86,26 @@ jobs:
           TAG=${{ (github.ref_name == 'main' || github.ref_name == 'master') && 'regardpur' || 'regardpur-test' }}
           gh release view "$TAG" -R "${{ github.repository }}" >/dev/null 2>&1 || gh release create "$TAG" -R "${{ github.repository }}" --prerelease --title "Regard Pur (PC)" --notes "Regard Pur pour Windows. RegardPur.zip : a decompresser, puis double-clic sur RegardPur.exe. RegardPur_Installation.exe : installe avec un raccourci." --target "${{ github.sha }}"
           gh release upload "$TAG" dist/RegardPur.zip dist/RegardPur_Installation.exe --clobber -R "${{ github.repository }}"
+
+      # Version d'essai de 30 jours (comme Clean Smart) : meme programme, avec essai.json a 30 jours
+      - name: Fabriquer la version d'essai 30 jours
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        shell: bash
+        run: |
+          echo '{"jours": 30}' > essai.json
+          npx electron-builder --win portable nsis --x64 --publish never \
+            -c.portable.artifactName=RegardPur_Essai_30_jours.exe \
+            -c.nsis.artifactName=RegardPur_Essai_30_jours_Installation.exe
+
+      - name: Version ZIP de l'essai
+        shell: pwsh
+        run: Compress-Archive -Path dist/RegardPur_Essai_30_jours.exe -DestinationPath dist/RegardPur_Essai_30_jours.zip -CompressionLevel Optimal
+
+      - name: Publier la version d'essai
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=${{ (github.ref_name == 'main' || github.ref_name == 'master') && 'regardpur' || 'regardpur-test' }}
+          gh release upload "$TAG" dist/RegardPur_Essai_30_jours.zip dist/RegardPur_Essai_30_jours_Installation.exe --clobber -R "${{ github.repository }}"

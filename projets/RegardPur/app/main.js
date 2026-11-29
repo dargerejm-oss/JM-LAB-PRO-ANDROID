@@ -10,7 +10,30 @@ let win;
 const MIME = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.wasm': 'application/wasm', '.task': 'application/octet-stream', '.json': 'application/json'};
 protocol.registerSchemesAsPrivileged([{scheme: 'app', privileges: {standard: true, secure: true, supportFetchAPI: true, corsEnabled: true}}]);
 
+// Version d'essai de 30 jours (comme Clean Smart) : essai.json vaut {"jours": 30} dans l'installateur d'essai, 0 pour la version complete.
+// Le compte a rebours part du premier lancement ; si l'heure du PC est reculee, on garde la date la plus recente deja vue.
+function joursEssai() {
+  let total = 0;
+  try { total = JSON.parse(fs.readFileSync(path.join(__dirname, 'essai.json'), 'utf8')).jours || 0; } catch (e) {}
+  if (!total) return null;
+  const f = path.join(app.getPath('userData'), 'essai_etat.json'), now = Date.now();
+  let e = {}; try { e = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (x) {}
+  if (!e.debut) e.debut = now;
+  e.vu = Math.max(now, e.vu || 0);
+  try { fs.writeFileSync(f, JSON.stringify(e)); } catch (x) {}
+  return Math.max(0, total - Math.floor((e.vu - e.debut) / 86400000));
+}
+const PAGE_ESSAI_FINI = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Regard Pur</title><style>
+body{margin:0;height:100vh;display:grid;place-items:center;background:#0d0f12;color:#e8edf5;font-family:"Segoe UI",system-ui,sans-serif}
+main{max-width:560px;padding:32px;text-align:center}h1{font-size:30px;margin:0 0 14px}p{color:#aab4c5;font-size:17px;line-height:1.55}
+.c{margin-top:22px;padding:16px;border-radius:14px;background:#1a1f27;font-size:18px;font-weight:600;user-select:all;line-height:1.8}</style></head>
+<body><main><h1>Regard Pur</h1><p><b>Ta période d'essai de 30 jours est terminée.</b></p>
+<p>Merci d'avoir essayé Regard Pur ! Pour continuer, installe la version complète. Tes photos et tes exports restent dans leurs dossiers, rien n'a été effacé.</p>
+<p>Pour obtenir la version complète, écris-moi :</p>
+<div class="c">WhatsApp / téléphone : +33 6 13 37 10 42<br>E-mail : dargerejm@gmail.com<br>Instagram : @jean_michel_dargere</div></main></body></html>`;
+
 function createWindow() {
+  const essai = joursEssai();
   win = new BrowserWindow({
     width: 1500, height: 950, minWidth: 700, minHeight: 460, backgroundColor: '#0d0f12', title: 'Regard Pur',
     icon: path.join(__dirname, 'renderer', 'icon.png'),
@@ -18,6 +41,13 @@ function createWindow() {
   });
   Menu.setApplicationMenu(null);
   win.maximize();
+  if (essai === 0) { win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(PAGE_ESSAI_FINI)); return; }
+  if (essai !== null) {
+    // le titre de la fenetre rappelle les jours d'essai restants
+    const titre = `Regard Pur — version d'essai : ${essai} jour${essai > 1 ? 's' : ''} restant${essai > 1 ? 's' : ''}`;
+    win.on('page-title-updated', (e) => e.preventDefault());
+    win.setTitle(titre);
+  }
   win.loadURL('app://rp/index.html');
   win.webContents.on('before-input-event', (e, i) => { if (i.type === 'keyDown' && i.key === 'F12') win.webContents.toggleDevTools(); });
 }
