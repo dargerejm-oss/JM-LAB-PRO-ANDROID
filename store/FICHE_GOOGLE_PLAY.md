@@ -28,7 +28,7 @@
 >
 > 👁️ **Visionneuse** : parcourez un dossier et enregistrez une photo d'un geste.
 >
-> 🔒 **Respect de la vie privée** : tout se passe sur votre téléphone. Aucun compte, aucune publicité, aucune donnée collectée. Fonctionne sans Internet.
+> 🔒 **Respect de la vie privée** : tout se passe sur votre téléphone. Aucun compte, aucune publicité, aucune donnée collectée. Vos photos ne quittent jamais le téléphone ; la retouche fonctionne sans Internet.
 >
 > 🎓 **Mode cours** : grand texte, fiches de réglages pour les élèves, défi du jour.
 
@@ -56,7 +56,7 @@
 >
 > 👁️ **Viewer**: browse a folder and save a photo with one tap.
 >
-> 🔒 **Privacy first**: everything happens on your phone. No account, no ads, no data collected. Works without Internet.
+> 🔒 **Privacy first**: everything happens on your phone. No account, no ads, no data collected. Your photos never leave your phone; editing works without Internet.
 >
 > 🎓 **Lesson mode**: large text, settings sheets for students, daily challenge.
 
@@ -78,6 +78,8 @@ Le texte est dans `PRIVACY.md` à la racine du dépôt. Google demande une **adr
 | Les utilisateurs peuvent-ils demander la suppression des données ? | Sans objet (aucune donnée collectée) |
 
 Les photos sont traitées localement et ne quittent pas le téléphone : selon les règles de Google, un traitement uniquement sur l'appareil n'est pas une « collecte ».
+
+**Permission Internet** : l'appli la déclare uniquement pour vérifier s'il existe une nouvelle version (lecture d'un petit fichier `version.json` sur GitHub, aucune donnée envoyée). Cette vérification est **désactivée quand l'appli est installée depuis Google Play** (Play gère alors les mises à jour, comme l'exigent ses règles). Les réponses au formulaire ci-dessus ne changent donc pas : aucune donnée collectée ni partagée.
 
 ## 4. Autres questions de la Play Console
 
