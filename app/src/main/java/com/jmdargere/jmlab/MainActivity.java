@@ -500,6 +500,50 @@ public class MainActivity extends Activity {
     }
 
     class Bridge {
+        /* mise a jour : lit version.json de la derniere version publiee (rien n'est envoye) ;
+           pas de verification si l'appli vient de Google Play (Play gere alors les mises a jour) */
+        @JavascriptInterface
+        public void checkUpdate() {
+            new Thread(() -> {
+                try {
+                    String inst = null;
+                    try {
+                        if (Build.VERSION.SDK_INT >= 30) inst = getPackageManager().getInstallSourceInfo(getPackageName()).getInstallingPackageName();
+                        else inst = getPackageManager().getInstallerPackageName(getPackageName());
+                    } catch (Exception ignored) { }
+                    if ("com.android.vending".equals(inst)) return;
+                    java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(
+                        "https://github.com/dargerejm-oss/JM-LAB-PRO-ANDROID/releases/latest/download/version.json").openConnection();
+                    c.setInstanceFollowRedirects(true); c.setConnectTimeout(8000); c.setReadTimeout(8000);
+                    if (c.getResponseCode() != 200) return;
+                    java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                    try (InputStream in = c.getInputStream()) { byte[] buf = new byte[4096]; int n; while ((n = in.read(buf)) > 0 && bo.size() < 20000) bo.write(buf, 0, n); }
+                    String txt = bo.toString("UTF-8");
+                    org.json.JSONObject j = new org.json.JSONObject(txt);
+                    long latest = j.optLong("versionCode", 0);
+                    long mine = Build.VERSION.SDK_INT >= 28 ? getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode()
+                        : getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+                    if (latest > mine) {
+                        String arg = org.json.JSONObject.quote(j.toString());
+                        runOnUiThread(() -> web.evaluateJavascript("window.__jmUpdate&&window.__jmUpdate(" + arg + ")", null));
+                    }
+                } catch (Exception ignored) { }
+            }).start();
+        }
+
+        /* telecharge la nouvelle version (le navigateur s'en charge, puis on ouvre le fichier pour l'installer) */
+        @JavascriptInterface
+        public void openUpdate() {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(
+                        "https://github.com/dargerejm-oss/JM-LAB-PRO-ANDROID/releases/latest/download/JM_LAB_PRO.apk")));
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "Impossible d'ouvrir le téléchargement", Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+
         @JavascriptInterface
         public String appVersion() {
             try {
