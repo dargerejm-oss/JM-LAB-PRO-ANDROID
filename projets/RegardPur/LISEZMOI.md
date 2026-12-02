@@ -2,6 +2,18 @@
 
 Version 3.8 : nouvelle base qui remplace `RegardPur_V1.4.py` (gardé pour mémoire).
 
+## Galerie client et choix du client (3.11)
+- **♥ Créer la galerie** (③ Exporter) : une seule page HTML autonome (photos retouchées comme dans Retoucher, taille et filigrane au choix, français ou anglais). Le client met un cœur sur ses photos, écrit des remarques, puis renvoie ses choix (texte à coller ou petit fichier). Aucun chemin du PC ni position GPS n'est mise dans la page.
+- **Importer les choix du client** (③ Exporter) : marque les photos choisies (♥, filtre « ♥ Choisies par le client »), les marque gardées, rejette les autres (✖, rien n'est effacé), et peut les copier dans un dossier « Choix <client> ». Copie seulement, jamais de déplacement.
+
+## Mode Édition (3.10, comme Aftershoot)
+- L'étape ② s'appelle **Édition** : la photo en grand, la **bande des photos en bas** (vignettes retouchées, marque ✎),
+  le panneau de réglages à droite avec **« Voir la photo dans chaque profil » ouvert**.
+- Barre du haut de l'Édition : **Avant / Après**, **Profil … sur cette photo / la sélection / les gardées / toutes** + Appliquer,
+  **Coller les réglages** sur ces mêmes photos, compteur « N photos retouchées · exportées comme vous les voyez ».
+- Ce qu'on voit en Édition est exactement ce qui est exporté (même calcul `renderStyle`).
+- **③ Exporter ne sert plus qu'à exporter** : quelles photos, où, fichiers (XMP, original joint, nommage). Aucun réglage de rendu.
+
 ## Interface (3.0)
 - **3 étapes en haut : ① Trier · ② Retoucher · ③ Exporter**, avec les outils de l'étape juste en dessous.
 - Vraies icônes (SVG), bulles d'aide « ? » au survol, colonne de gauche en sections repliables.

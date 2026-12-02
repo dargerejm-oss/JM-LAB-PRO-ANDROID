@@ -10,7 +10,30 @@ let win;
 const MIME = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.wasm': 'application/wasm', '.task': 'application/octet-stream', '.json': 'application/json'};
 protocol.registerSchemesAsPrivileged([{scheme: 'app', privileges: {standard: true, secure: true, supportFetchAPI: true, corsEnabled: true}}]);
 
+// Version d'essai de 30 jours (comme Clean Smart) : essai.json vaut {"jours": 30} dans l'installateur d'essai, 0 pour la version complete.
+// Le compte a rebours part du premier lancement ; si l'heure du PC est reculee, on garde la date la plus recente deja vue.
+function joursEssai() {
+  let total = 0;
+  try { total = JSON.parse(fs.readFileSync(path.join(__dirname, 'essai.json'), 'utf8')).jours || 0; } catch (e) {}
+  if (!total) return null;
+  const f = path.join(app.getPath('userData'), 'essai_etat.json'), now = Date.now();
+  let e = {}; try { e = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (x) {}
+  if (!e.debut) e.debut = now;
+  e.vu = Math.max(now, e.vu || 0);
+  try { fs.writeFileSync(f, JSON.stringify(e)); } catch (x) {}
+  return Math.max(0, total - Math.floor((e.vu - e.debut) / 86400000));
+}
+const PAGE_ESSAI_FINI = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Regard Pur</title><style>
+body{margin:0;height:100vh;display:grid;place-items:center;background:#0d0f12;color:#e8edf5;font-family:"Segoe UI",system-ui,sans-serif}
+main{max-width:560px;padding:32px;text-align:center}h1{font-size:30px;margin:0 0 14px}p{color:#aab4c5;font-size:17px;line-height:1.55}
+.c{margin-top:22px;padding:16px;border-radius:14px;background:#1a1f27;font-size:18px;font-weight:600;user-select:all;line-height:1.8}</style></head>
+<body><main><h1>Regard Pur</h1><p><b>Ta période d'essai de 30 jours est terminée.</b></p>
+<p>Merci d'avoir essayé Regard Pur ! Pour continuer, installe la version complète. Tes photos et tes exports restent dans leurs dossiers, rien n'a été effacé.</p>
+<p>Pour obtenir la version complète, écris-moi :</p>
+<div class="c">WhatsApp / téléphone : +33 6 13 37 10 42<br>E-mail : dargerejm@gmail.com<br>Instagram : @jean_michel_dargere</div></main></body></html>`;
+
 function createWindow() {
+  const essai = joursEssai();
   win = new BrowserWindow({
     width: 1500, height: 950, minWidth: 700, minHeight: 460, backgroundColor: '#0d0f12', title: 'Regard Pur',
     icon: path.join(__dirname, 'renderer', 'icon.png'),
@@ -18,6 +41,13 @@ function createWindow() {
   });
   Menu.setApplicationMenu(null);
   win.maximize();
+  if (essai === 0) { win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(PAGE_ESSAI_FINI)); return; }
+  if (essai !== null) {
+    // le titre de la fenetre rappelle les jours d'essai restants
+    const titre = `Regard Pur — version d'essai : ${essai} jour${essai > 1 ? 's' : ''} restant${essai > 1 ? 's' : ''}`;
+    win.on('page-title-updated', (e) => e.preventDefault());
+    win.setTitle(titre);
+  }
   win.loadURL('app://rp/index.html');
   win.webContents.on('before-input-event', (e, i) => { if (i.type === 'keyDown' && i.key === 'F12') win.webContents.toggleDevTools(); });
 }
@@ -31,7 +61,73 @@ app.whenReady().then(() => {
     catch (e) { return new Response('introuvable', {status: 404}); }
   });
   createWindow();
+  // mise a jour : on regarde une fois, quelques secondes apres le demarrage (sans gener l'ouverture)
+  setTimeout(() => { verifierMiseAJour().catch(() => {}); }, 6000);
 });
+
+// ---------------------------------------------------------------- mise a jour (comme les applis Android)
+// GitHub publie version.json a cote des installateurs. Si une version plus recente existe, une fenetre le propose :
+// l'installateur (complet ou essai, selon la version installee) est telecharge, lance, et Regard Pur se ferme.
+// Rien n'est envoye : on lit seulement le petit fichier de version.
+const DEPOT_RP = 'https://github.com/dargerejm-oss/JM-LAB-PRO-ANDROID/releases/download/regardpur/';
+function plusRecente(a, b) {
+  const x = String(a).split('.').map(n => parseInt(n, 10) || 0), y = String(b).split('.').map(n => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); }
+  return false;
+}
+async function verifierMiseAJour() {
+  if (!app.isPackaged || !win) return;
+  const r = await fetch(DEPOT_RP + 'version.json', {cache: 'no-store'});
+  if (!r.ok) return;
+  const v = String((await r.json()).version || '');
+  if (!v || !plusRecente(v, app.getVersion())) return;
+  const essai = joursEssai() !== null;
+  const portable = !!process.env.PORTABLE_EXECUTABLE_FILE;
+  const choix = await dialog.showMessageBox(win, {
+    type: 'info', title: 'Regard Pur', buttons: ['Installer maintenant', 'Plus tard'], defaultId: 0, cancelId: 1,
+    message: `Nouvelle version ${v} disponible`,
+    detail: portable
+      ? 'Touche « Installer maintenant » : la nouvelle version (fichier ZIP) se télécharge dans ton navigateur. Tes photos ne bougent pas.'
+      : 'Touche « Installer maintenant » : elle se télécharge, puis l\'installation démarre et Regard Pur se ferme. Tes photos et tes séances ne bougent pas.'
+  });
+  if (choix.response !== 0) return;
+  if (portable) { shell.openExternal(DEPOT_RP + (essai ? 'RegardPur_Essai_30_jours.zip' : 'RegardPur.zip')); return; }
+  const nom = essai ? 'RegardPur_Essai_30_jours_Installation.exe' : 'RegardPur_Installation.exe';
+  const dest = path.join(app.getPath('temp'), nom);
+  const titreAvant = win.getTitle();
+  try {
+    const rep = await fetch(DEPOT_RP + nom);
+    if (!rep.ok || !rep.body) throw new Error('téléchargement refusé');
+    const total = Number(rep.headers.get('content-length')) || 0;
+    const out = fs.createWriteStream(dest);
+    let recu = 0, dernier = -1;
+    const lecteur = rep.body.getReader();
+    for (;;) {
+      const {done, value} = await lecteur.read();
+      if (done) break;
+      if (!out.write(Buffer.from(value))) await new Promise(ok => out.once('drain', ok));
+      recu += value.length;
+      if (total) {
+        const pct = Math.floor(100 * recu / total);
+        if (pct !== dernier) { dernier = pct; win.setProgressBar(recu / total); win.setTitle(`Regard Pur — téléchargement de la mise à jour : ${pct} %`); }
+      }
+    }
+    await new Promise((ok, ko) => { out.end(ok); out.on('error', ko); });
+    if (total && fs.statSync(dest).size !== total) throw new Error('fichier incomplet');
+    win.setProgressBar(-1); win.setTitle(titreAvant);
+    await dialog.showMessageBox(win, {type: 'info', title: 'Regard Pur', buttons: ['OK'], message: 'Mise à jour téléchargée',
+      detail: 'L\'installation va démarrer et Regard Pur va se fermer. Garde le même dossier d\'installation.'});
+    const err = await shell.openPath(dest);
+    if (err) throw new Error(err);
+    setTimeout(() => app.quit(), 1500);
+  } catch (e) {
+    win.setProgressBar(-1); win.setTitle(titreAvant);
+    try { fs.unlinkSync(dest); } catch (x) {}
+    dialog.showMessageBox(win, {type: 'warning', title: 'Regard Pur', buttons: ['Ouvrir la page', 'Fermer'], message: 'La mise à jour n\'a pas pu se télécharger',
+      detail: 'Tu peux la télécharger toi-même : le bouton ouvre le lien dans ton navigateur.'})
+      .then(c => { if (c.response === 0) shell.openExternal(DEPOT_RP + nom); });
+  }
+}
 app.on('window-all-closed', () => app.quit());
 
 async function walk(dir, out, depth) {

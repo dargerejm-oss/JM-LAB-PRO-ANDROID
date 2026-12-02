@@ -419,7 +419,7 @@ async function load(dir, items, label) {
   if (N && dir) {
     try {
       var t = await N.readText(sessPath("session.json"));
-      if (t) { var ss = JSON.parse(t); persNames = ss.persons || {}; if (ss.cat && CATS[ss.cat] || ss.cat === "auto") $("sCat").value = ss.cat; $("tClient").value = ss.client || ""; Object.keys(ss.photos || {}).forEach(function (k) { var p = S.byId[k], o = ss.photos[k]; if (!p) return; p.status = o.st || ""; p.auto = !!o.au; p.stars = o.s || 0; p.adj = o.adj || null; p.ret = o.ret || null; p.heals = o.heals || null; p.ov = o.ov || null; p.dev = o.dev || null; p.ai = o.ai || null; p.sig = o.sig == null ? null : o.sig; p.rot = o.rot || 0; p.qc = o.qc || null; p.place = o.place || null; p.rawDev = o.rawDev || null; if (o.a && o.sz === p.size && o.a.v === AVER) { p.a = o.a; p.cached = true; } }); }
+      if (t) { var ss = JSON.parse(t); persNames = ss.persons || {}; if (ss.cat && CATS[ss.cat] || ss.cat === "auto") $("sCat").value = ss.cat; $("tClient").value = ss.client || ""; Object.keys(ss.photos || {}).forEach(function (k) { var p = S.byId[k], o = ss.photos[k]; if (!p) return; p.status = o.st || ""; p.auto = !!o.au; p.stars = o.s || 0; p.adj = o.adj || null; p.ret = o.ret || null; p.heals = o.heals || null; p.ov = o.ov || null; p.dev = o.dev || null; p.ai = o.ai || null; p.sig = o.sig == null ? null : o.sig; p.rot = o.rot || 0; p.qc = o.qc || null; p.place = o.place || null; p.rawDev = o.rawDev || null; p.client = o.cl || null; if (o.a && o.sz === p.size && o.a.v === AVER) { p.a = o.a; p.cached = true; } }); }
     } catch (e) {}
   }
   $("empty").style.display = "none"; $("grid").style.display = "grid";
@@ -444,7 +444,7 @@ function saveNow(sync) {
   {
     var head = {v: 1, saved: Date.now(), persons: persNames, cat: $("sCat").value, client: $("tClient").value}, parts = [];
     S.photos.forEach(function (p) {
-      var r = JSON.stringify({st: p.status, au: p.auto, s: p.stars, sz: p.size, adj: p.adj || undefined, ret: p.ret || undefined, heals: p.heals || undefined, ov: p.ov || undefined, dev: p.dev || undefined, ai: p.ai || undefined, sig: p.sig == null ? undefined : p.sig, rot: p.rot || undefined, qc: p.qc || undefined, place: p.place || undefined, rawDev: p.rawDev || undefined});
+      var r = JSON.stringify({st: p.status, au: p.auto, s: p.stars, sz: p.size, adj: p.adj || undefined, ret: p.ret || undefined, heals: p.heals || undefined, ov: p.ov || undefined, dev: p.dev || undefined, ai: p.ai || undefined, sig: p.sig == null ? undefined : p.sig, rot: p.rot || undefined, qc: p.qc || undefined, place: p.place || undefined, rawDev: p.rawDev || undefined, cl: p.client || undefined});
       parts.push(JSON.stringify(p.id) + ':{"a":' + aJson(p) + (r.length > 2 ? "," + r.slice(1) : "}"));
     });
     var txt = JSON.stringify(head).slice(0, -1) + ',"photos":{' + parts.join(",") + "}}";
@@ -753,7 +753,8 @@ var FILTERS = [
   ["P", "✔ Gardées", function (p) { return p.status === "P"; }],
   ["X", "✖ Rejetées", function (p) { return p.status === "X"; }],
   ["todo", "À voir", function (p) { return !p.status; }],
-  ["stars", "★ Avec étoiles", function (p) { return p.stars > 0; }]
+  ["stars", "★ Avec étoiles", function (p) { return p.stars > 0; }],
+  ["client", "♥ Choisies par le client", function (p) { return !!p.client; }]
 ];
 var ISSUES = [
   ["blur", "Floues", function (p) { return has(p, /Flou|flous/); }],
@@ -814,7 +815,7 @@ function updCard(p) {
     im.appendChild(tg);
   }
   if (p.g >= 0 && $("cGroup").checked && p.best && S.openGroup !== p.g) { var gb = document.createElement("div"); gb.className = "grp"; gb.textContent = "▣ " + S.groups[p.g].length; gb.title = "Série : cliquez pour voir toutes les photos"; gb.dataset.g = p.g; im.appendChild(gb); }
-  c.querySelector(".st").textContent = p.stars ? "★".repeat(p.stars) : "";
+  c.querySelector(".st").textContent = (p.client ? "♥ " : "") + (p.stars ? "★".repeat(p.stars) : "");
 }
 function computeView() {
   var f = fnOf(S.filter), list = S.photos.filter(f), sort = $("sSort").value;
@@ -1367,7 +1368,7 @@ function qualOf(a, k) { // ce qu'on attend de chaque correction
 async function fixRun(list) {
   var n = 0, none = 0, ai = AI.ok && N && $("fixAi").checked, gains = [], skipped = {};
   list.forEach(function (p) { var d = fixPhoto(p); if (d) { p.dev = d; n++; updCard(p); } else none++; });
-  // on passe tout de suite dans Retoucher (profils, reglages) : l'IA continue en arriere-plan, avec la barre en bas
+  // on passe tout de suite dans Édition (profils, reglages) : l'IA continue en arriere-plan, avec la barre en bas
   if (ai && n) { if (S.tab !== "retoucher") setTab("retoucher"); else { var pc0 = S.byId[S.view[S.cur]]; devShow(pc0); rpPreview(); } }
   if (ai) {
     var todo = list.map(function (p) { return [p, aiNeeds(p).filter(function (k) { if (aiRefused(k)) { skipped[k] = 1; return false; } return true; })]; }).filter(function (x) { return x[1].length; });
@@ -1412,7 +1413,7 @@ async function fixRun(list) {
   var nn = list.filter(function (p) { return p.dev && p.dev.fix && p.dev.fix.length; }).length;
   if (!nn) { aiShow(S.byId[S.view[S.cur]]); toast("Aucun problème corrigeable sur " + (list.length > 1 ? "ces photos" : "cette photo") + "."); return; }
   var sk = Object.keys(skipped).map(function (k) { return AIW[k]; });
-  toast(nn + " photo" + (nn > 1 ? "s corrigées" : " corrigée") + ". " + (gains.length ? gains.slice(0, 3).join(" · ") + (gains.length > 3 ? "…" : "") + ". " : "") + (sk.length ? "Non proposé (souvent annulé par vous) : " + sk.join(", ") + ". " : "") + "Finition possible dans Retoucher.", 7000);
+  toast(nn + " photo" + (nn > 1 ? "s corrigées" : " corrigée") + ". " + (gains.length ? gains.slice(0, 3).join(" · ") + (gains.length > 3 ? "…" : "") + ". " : "") + (sk.length ? "Non proposé (souvent annulé par vous) : " + sk.join(", ") + ". " : "") + "Finition possible dans Édition.", 7000);
   if (S.tab !== "retoucher") setTab("retoucher"); else { var pc = S.byId[S.view[S.cur]]; devShow(pc); rpPreview(); }
 }
 function fixTargets() { return S.sel.size ? Array.from(S.sel).map(function (id) { return S.byId[id]; }) : [S.byId[S.view[S.cur]]].filter(Boolean); }
@@ -1527,6 +1528,31 @@ function warmNear() {
     });
   });
 }
+/* 3.10 Edition : vignette retouchee (pour voir dans la bande du bas ce que donnera l'export) */
+function editThumbFrom(p, blob) {
+  createImageBitmap(blob).then(function (bm) {
+    var h = 188, w = Math.max(1, Math.round(bm.width * h / bm.height)), c = document.createElement("canvas"); c.width = w; c.height = h;
+    c.getContext("2d").drawImage(bm, 0, 0, w, h); bm.close && bm.close();
+    c.toBlob(function (b) {
+      if (!b) return; if (p.editThumb) URL.revokeObjectURL(p.editThumb); p.editThumb = URL.createObjectURL(b);
+      var el = document.querySelector('#lpStrip .th[data-id="' + p.id + '"] img'); if (el) el.src = p.editThumb;
+      editCount();
+    }, "image/jpeg", 0.85);
+  }).catch(function () {});
+}
+function editCount() { var n = S.photos.filter(edited).length; var e = $("eCount"); if (e) e.textContent = n ? "✎ " + n + " photo" + (n > 1 ? "s" : "") + " retouchée" + (n > 1 ? "s" : "") + " · exportées comme vous les voyez" : "Ce que vous voyez ici est exactement ce qui sera exporté."; }
+function editTargets() {
+  var w = $("eTo").value, p = S.byId[S.view[S.cur]];
+  if (w === "sel") return S.sel.size ? Array.from(S.sel).map(function (id) { return S.byId[id]; }) : [p].filter(Boolean);
+  if (w === "P") return S.photos.filter(function (q) { return q.status === "P"; });
+  if (w === "all") return S.photos.slice();
+  return [p].filter(Boolean);
+}
+function editBar() {
+  var sel = $("eProf"); if (sel && !sel.options.length) sel.innerHTML = "<option value='cat'>Selon le type de photo (conseillé)</option>" + PROFS.map(function (o) { return "<option value='" + o[0] + "'>" + o[1] + "</option>"; }).join("");
+  var p = S.byId[S.view[S.cur]]; if (p && sel) sel.value = (p.dev && p.dev.profile) || "cat";
+  editCount();
+}
 function rpPreview(fast) {
   var p = S.byId[S.view[S.cur]]; if (!p) return;
   var eff = rp.open && rp.live ? rpEff(rp.cur) : rpEff(p.ret), heals = p.heals || [], id = p.id, dst = devStyle(p);
@@ -1543,6 +1569,7 @@ function rpPreview(fast) {
       if (busy) busy.textContent = r.prev ? (r.faces || !eff || !rp.open ? "" : "Aucun visage retouché sur cette photo.") : "Aperçu impossible : " + (r.err || "");
       var hb = $("healMsg"); if (hb) hb.textContent = "";
       var di = $("dbInfo"); if (di) di.textContent = r.db ? dbText(r.db) : "";
+      if (r.prev && !fs) editThumbFrom(p, r.prev);
       if (r.prev) { if (rp.url) URL.revokeObjectURL(rp.url); rp.url = URL.createObjectURL(r.prev); var img = $("lpImg"), oldW = img.naturalWidth;
         img.onload = function () {
           if (!full.zoom) fit();
@@ -1838,13 +1865,14 @@ function showLoupe() {
     var nx = S.byId[S.view[S.cur + 1]]; if (nx) fullUrl(nx);
   } else drawLoupeMarks(p);
   drawFaces($("lpFaces"), p); adjShow(p); healDrawAll();
+  if (S.tab === "retoucher") editBar();
   if (rp.open && $("rpPanel").dataset.for !== p.id) { $("rpPanel").dataset.for = p.id; rp.cur = null; rp.live = false; rpDraw(); rpPreview(); }
   var w = p.why || {rej: [], warn: [], good: []};
   $("lpInfo").innerHTML = (p.a && !p.a.err ? "<b style='font-size:18px;color:" + colOf(p.score) + "'>" + p.score + "</b> / 100 · " + (p.status === "P" ? "<span style='color:var(--keep)'>✔ gardée</span>" : p.status === "X" ? "<span style='color:var(--rej)'>✖ rejetée</span>" : "à voir") + "<br>" : "") +
     w.rej.map(function (t) { return "<span style='color:var(--rej)'>✖ " + esc(t) + "</span>"; }).concat(w.warn.map(function (t) { return "<span style='color:var(--doubt)'>⚠ " + esc(t) + "</span>"; }), w.good.map(function (t) { return "<span style='color:var(--keep)'>✔ " + esc(t) + "</span>"; })).join("<br>");
   // bande de vignettes
   var st = $("lpStrip"), a = Math.max(0, S.cur - 30), b = Math.min(S.view.length, S.cur + 31), h = "";
-  for (var i = a; i < b; i++) { var q = S.byId[S.view[i]]; h += '<div class="th' + (i === S.cur ? " cur" : "") + (q.status ? " " + q.status : "") + '" data-i="' + i + '">' + (q.thumbUrl ? '<img src="' + q.thumbUrl + '">' : '<span style="color:#555;padding:8px;display:block">⏳</span>') + "</div>"; }
+  for (var i = a; i < b; i++) { var q = S.byId[S.view[i]], ed = edited(q), tu = ed && q.editThumb ? q.editThumb : q.thumbUrl; h += '<div class="th' + (i === S.cur ? " cur" : "") + (q.status ? " " + q.status : "") + '" data-i="' + i + '" data-id="' + q.id + '">' + (tu ? '<img src="' + tu + '">' : '<span style="color:#555;padding:8px;display:block">⏳</span>') + (ed ? '<b class="ed">✎</b>' : "") + "</div>"; }
   st.innerHTML = h; var c = st.querySelector(".cur"); if (c) c.scrollIntoView({inline: "center", block: "nearest"});
 }
 $("lpStrip").addEventListener("click", function (e) { var t = e.target.closest(".th"); if (t) setCur(+t.dataset.i); });
@@ -1982,9 +2010,9 @@ function parseStyle(t) {
   while ((m = re.exec(t))) if (RKEY[m[1]]) v[RKEY[m[1]]] = +m[2];
   return Object.keys(v).length ? {name: name ? name.replace(/_/g, " ") : "style", v: v} : null;
 }
-/* export : les photos corrigees sont exportees TELLES QU'ON LES VOIT dans Retoucher (aucun profil choisi a l'aveugle ici) */
+/* export : les photos corrigees sont exportees TELLES QU'ON LES VOIT dans Édition (aucun profil choisi a l'aveugle ici) */
 function renderUI() {
-  return "<p class='small'>Les photos <b>corrigées ou retouchées</b> dans ② Retoucher sont exportées <b>telles que vous les voyez</b> (JPEG). Les autres sont copiées telles quelles. Pour changer le rendu (profil, couleurs…), faites-le dans Retoucher, où vous voyez le résultat.</p>" +
+  return "<p class='small'>Les photos <b>retouchées</b> dans ② Édition (✎) sont exportées <b>exactement comme vous les voyez</b> (JPEG). Les autres sont copiées telles quelles. Rien ne se règle ici : pour changer un profil ou une correction, revenez à ② Édition.</p>" +
     "<label class='opt'><input type='checkbox' id='rOrig'" + (REND.orig ? " checked" : "") + "><div>Joindre aussi l'<b>original</b> des photos corrigées</div></label>" +
     "<label class='opt'><input type='checkbox' id='rName'" + (REND.name ? " checked" : "") + "><div>Nommer les photos corrigées <b>catégorie_client_001.jpg</b> (sinon : nom d'origine + _JMD_LAB_PRO)</div></label>";
 }
@@ -2042,11 +2070,13 @@ function openExport() {
       "<label class='opt'><input type='checkbox' id='eX' checked><div><b>Fichiers pour DxO, Lightroom, Capture One</b> (XMP) à côté de toutes les photos : étoiles, vert = gardée, rouge = rejetée.</div></label>" +
       "<details class='adv'><summary>Plus d'options</summary><label class='opt'><input type='checkbox' id='eRej'><div>Ranger aussi les <b>rejetées</b> (" + nX + ") dans le sous-dossier « Rejetées » (rien n'est effacé)</div></label></details>" +
     "</div>" +
-    "<div class='card2'><h3><i>3</i>Retouche</h3>" + renderUI() +
+    "<div class='card2'><h3><i>3</i>Fichiers</h3>" + renderUI() +
       (nR ? "<p class='small' style='color:var(--gold)'>" + nR + " photo(s) corrigée(s) ou retouchée(s).</p>" : "") +
     "</div>" +
     "<div class='go'><button class='pri big' data-c='go'><svg class='ic'><use href='#i-export'/></svg>Exporter</button></div>" +
-    "<div class='go'><button data-c='cmpo' data-tip='Pour chaque photo corrigée du dossier d’export, retrouve la photo originale dans le dossier source et les montre côte à côte'><svg class='ic'><use href='#i-compare'/></svg>Comparer les corrigées avec leurs originaux</button></div></div>";
+    "<div class='go'><button data-c='cmpo' data-tip='Pour chaque photo corrigée du dossier d’export, retrouve la photo originale dans le dossier source et les montre côte à côte'><svg class='ic'><use href='#i-compare'/></svg>Comparer les corrigées avec leurs originaux</button></div>" +
+    "<div class='card2'><h3><i>♥</i>Galerie pour le client</h3><p class='small'>Une page à envoyer à votre client : il voit ses photos (telles que vous les avez retouchées), met un cœur sur celles qu'il préfère, écrit un mot s'il veut, puis vous renvoie ses choix. Regard Pur les retrouve ensuite dans le filtre « ♥ Choisies par le client ».</p>" +
+      "<div style='display:flex;gap:8px;flex-wrap:wrap'><button class='pri' data-c='gal'>♥ Créer la galerie…</button><button data-c='galIn' data-tip='Collez le message du client, ou choisissez le fichier qu’il vous a envoyé'>Importer les choix du client…</button></div></div></div>";
   renderWire();
 }
 async function doExport() {
@@ -2075,7 +2105,7 @@ async function doExport() {
     if (st2 && pick[i].raw && !pick[i].rawDev) { S.jobPh = "développement du RAW (" + pick[i].name + ")"; $("progTxt").textContent = "Développement RAW " + (i + 1) + " / " + pick.length; await rawEnsure(pick[i]); }
     if (st2) {
       // developpement avec le rendu JM LAB PRO (nom comme dans l'appli : _JMD_LAB_PRO.jpg)
-      $("progTxt").textContent = "Retouche " + (k + 1) + " / " + pick.length; S.jobPh = "retouche des photos (rendu vu dans Retoucher) · " + pick[i].name;
+      $("progTxt").textContent = "Retouche " + (k + 1) + " / " + pick.length; S.jobPh = "retouche des photos (rendu vu dans Édition) · " + pick[i].name;
       var nm = st2.rotOnly ? pick[i].name.replace(/\.[^.]+$/, "") : REND.name ? (catOf(pick[i]) + "_" + (($("tClient").value || "").trim() || "seance").replace(/[\\\/:*?"<>|&\s]+/g, "_") + "_" + pad(i + 1, 3)) : pick[i].name.replace(/\.[^.]+$/, "") + "_JMD_LAB_PRO";
       try { var jpg = await developOne(pick[i], st2); await N.writeBin(join(dest, nm + ".jpg"), jpg); MAP[nm + ".jpg"] = pick[i].path; nDev++; } catch (e) { err++; }
     } else if (pick[i].ai) { // seulement l'amelioration IA : on livre la version amelioree a cote de l'original
@@ -2098,6 +2128,140 @@ async function doExport() {
     (xmp ? "<p class='small'>Dans Lightroom : sélectionnez les photos puis « Métadonnées › Lire les métadonnées à partir des fichiers ». Les JPEG gardent leurs notes dans Lightroom uniquement s'ils sont importés après l'export.</p>" : "") +
     "<div class='row'><button data-c='open'>📂 Ouvrir le dossier</button>" + (nDev ? "<button data-c='cmpo'>Comparer avec les originaux</button>" : "") + "<button class='pri' data-c='ok'>OK</button></div>",
     function (c) { if (c === "open") N.openPath(dest); if (c === "cmpo") cmpOrig(dest); });
+}
+
+/* ---------------- galerie pour le client (3.11, comme Aftershoot) : une page HTML autonome a envoyer ----------------
+   Les photos y sont telles que vues dans Retoucher (meme developpement que l'export), reduites, sans EXIF (ni GPS),
+   avec un filigrane si on veut. Le client renvoie ses choix (code RP-CHOIX) : « Importer les choix du client ». */
+var GAL = (function () { try { return JSON.parse(localStorage.getItem("rp_gal")) || {}; } catch (e) { return {}; } })();
+function galSave() { try { localStorage.setItem("rp_gal", JSON.stringify(GAL)); } catch (e) {} }
+function galPick(w) {
+  return S.photos.filter(function (p) { return w === "P" ? p.status === "P" : w === "PT" ? p.status !== "X" : w === "S" ? p.stars >= 3 : w === "sel" ? S.sel.has(p.id) : w === "view" ? S.view.indexOf(p.id) >= 0 : false; })
+    .sort(function (a, b) { return when(a) - when(b) || (a.name < b.name ? -1 : 1); });
+}
+function openGallery() {
+  if (!N) return;
+  if (!S.photos.length) { toast("Ouvrez d'abord un dossier de photos."); return; }
+  var c = function (w) { return galPick(w).length; }, cl = ($("tClient").value || "").trim();
+  var nm = cl || (S.dir || "").split(/[\\\/]/).pop() || "Mes photos";
+  dialog("<h3>♥ Galerie pour le client</h3><p class='small'>Une seule page (photos comprises) que votre client ouvre dans son navigateur, sur ordinateur ou téléphone, sans rien installer.</p>" +
+    "<div style='display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center;margin:10px 0'>" +
+    "<span>Photos</span><select id='gW'><option value='P'>Les gardées (" + c("P") + ")</option><option value='PT'>Tout sauf les rejetées (" + c("PT") + ")</option><option value='S'>Avec 3 étoiles ou plus (" + c("S") + ")</option><option value='view'>Les photos affichées (" + c("view") + ")</option>" + (S.sel.size ? "<option value='sel'>La sélection (" + c("sel") + ")</option>" : "") + "</select>" +
+    "<span>Titre</span><input type='text' id='gT' value='" + esc(nm).replace(/'/g, "&#39;") + "'>" +
+    "<span>Message</span><textarea id='gM' rows='3' placeholder='ex. Bonjour, voici vos photos. Mettez un cœur sur celles que vous voulez recevoir.'>" + esc(GAL.msg || "") + "</textarea>" +
+    "<span>Votre e-mail</span><input type='text' id='gE' placeholder='pour que le client vous renvoie ses choix en un clic' value='" + esc(GAL.mail || "").replace(/'/g, "&#39;") + "'>" +
+    "<span>Filigrane</span><input type='text' id='gF' placeholder='ex. © Votre nom (laisser vide : aucun)' value='" + esc(GAL.wm || "").replace(/'/g, "&#39;") + "'>" +
+    "<span>Taille des photos</span><select id='gS'><option value='1600'>Légère (1600 px, ≈ 0,3 Mo par photo)</option><option value='2048'>Normale (2048 px, ≈ 0,5 Mo)</option><option value='2560'>Grande (2560 px, ≈ 0,8 Mo)</option></select>" +
+    "<span>Langue</span><select id='gL'><option value='fr'>Français</option><option value='en'>English</option></select>" +
+    "</div>" +
+    "<label class='opt'><input type='checkbox' id='gD'" + (GAL.dl ? " checked" : "") + "><div>Le client peut <b>télécharger</b> les photos de la galerie</div></label>" +
+    "<p class='small'>Les photos retouchées apparaissent comme dans Retoucher. Aucune information personnelle n'est mise dans la page (ni position GPS, ni chemin de votre PC). Vos originaux ne sont pas modifiés.</p>" +
+    "<div class='row'><button data-c='cancel'>Annuler</button><button class='pri' data-c='go'>Créer la galerie</button></div>",
+    function (k) {
+      if (k !== "go") return;
+      var w = $("gW").value, list = galPick(w);
+      if (!list.length) { toast("Aucune photo à mettre dans la galerie."); return keepOpen(); }
+      GAL.msg = $("gM").value; GAL.mail = $("gE").value.trim(); GAL.wm = $("gF").value.trim(); GAL.size = $("gS").value; GAL.lang = $("gL").value; GAL.dl = $("gD").checked; GAL.w = w; galSave();
+      var title = ($("gT").value || "").trim() || nm;
+      closeDialog(); doGallery(list, title);
+    });
+  $("gS").value = GAL.size || "2048"; $("gL").value = GAL.lang || (window.__rpLang === "en" ? "en" : "fr"); if (GAL.w && $("gW").querySelector("option[value=" + GAL.w + "]")) $("gW").value = GAL.w;
+}
+function blobUrl64(b) { return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = rej; r.readAsDataURL(b); }); }
+/* une photo de la galerie : grande image (taille choisie, filigrane) + vignette */
+async function galImage(bytes, max, wm) {
+  var bmp = await createImageBitmap(new Blob([bytes]), {imageOrientation: "from-image"}), W = bmp.width, H = bmp.height;
+  var k = Math.min(1, max / Math.max(W, H)), w = Math.round(W * k), h = Math.round(H * k);
+  var c = new OffscreenCanvas(w, h), x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(bmp, 0, 0, w, h);
+  if (wm) {
+    var fs = Math.max(14, Math.round(Math.min(w, h) * 0.035)); x.font = "600 " + fs + "px 'Segoe UI', sans-serif"; x.textAlign = "right"; x.textBaseline = "bottom";
+    x.shadowColor = "rgba(0,0,0,.55)"; x.shadowBlur = fs / 4; x.fillStyle = "rgba(255,255,255,.62)"; x.fillText(wm, w - fs * 0.8, h - fs * 0.6);
+  }
+  var big = await blobUrl64(await c.convertToBlob({type: "image/jpeg", quality: 0.86}));
+  var kt = Math.min(1, 520 / Math.max(W, H)), tw = Math.round(W * kt), th = Math.round(H * kt), t = new OffscreenCanvas(tw, th), tx = t.getContext("2d");
+  tx.imageSmoothingQuality = "high"; tx.drawImage(bmp, 0, 0, tw, th); bmp.close();
+  return {big: big, th: await blobUrl64(await t.convertToBlob({type: "image/jpeg", quality: 0.8})), w: w, h: h};
+}
+async function doGallery(list, title) {
+  var items = [], err = 0, max = +GAL.size || 2048;
+  S.analysing = true; totalN = list.length; doneN = 0; S.t0 = Date.now(); S.jobOp = "Export"; S.jobPh = "galerie pour le client"; prog();
+  S.exporting = true; S.stopExp = false;
+  for (var i = 0; i < list.length && !S.stopExp; i++) {
+    var p = list[i]; $("progTxt").textContent = "Galerie " + (i + 1) + " / " + list.length; S.jobPh = "galerie pour le client · " + p.name;
+    try {
+      var st = devStyle(p);
+      if (st && !st.rotOnly && p.raw && !p.rawDev) await rawEnsure(p);
+      var jpg = await developOne(p, st || {rotOnly: true, rot: 0, q: 92});
+      var im = await galImage(jpg, max, GAL.wm);
+      items.push({id: p.id, name: p.name, w: im.w, h: im.h, th: im.th, big: im.big});
+    } catch (e) { err++; }
+    doneN = i + 1; prog();
+  }
+  S.exporting = false; S.analysing = false; prog();
+  if (!items.length) { dialog("<h3>Galerie</h3><p>Aucune photo n'a pu être préparée.</p><div class='row'><button class='pri' data-c='ok'>OK</button></div>"); return; }
+  var safe = title.replace(/[\\\/:*?"<>|]+/g, "_").trim() || "Galerie", gid = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  var html = RPGAL.build({gid: gid, title: title, message: GAL.msg, client: ($("tClient").value || "").trim(), email: GAL.mail, allowDl: GAL.dl, lang: GAL.lang, items: items});
+  var dir = join(S.dir, "Galeries"), file = join(dir, "Galerie " + safe + ".html");
+  try { await N.writeText(file, html); if (!(await N.exists(join(dir, ".regardpur-export")))) await N.writeText(join(dir, ".regardpur-export"), "Dossier cree par Regard Pur"); }
+  catch (e) { dialog("<h3>Galerie</h3><p>Impossible d'enregistrer la galerie : " + esc(e.message || e) + "</p><div class='row'><button class='pri' data-c='ok'>OK</button></div>"); return; }
+  var mo = Math.max(0.1, Math.round(html.length / 1048576 * 10) / 10);
+  dialog("<h3>♥ Galerie créée</h3><p>" + items.length + " photo(s) dans <b>Galerie " + esc(safe) + ".html</b> (" + String(mo).replace(".", ",") + " Mo), dans le sous-dossier <b>Galeries</b>." + (err ? "<br><span style='color:var(--rej)'>" + err + " photo(s) n'ont pas pu être ajoutées.</span>" : "") + (S.stopExp ? "<br>Arrêtée avant la fin : seules les photos déjà prêtes y sont." : "") + "</p>" +
+    "<p class='small'><b>Pour l'envoyer :</b> joignez ce fichier à un e-mail s'il est petit (moins de 20 Mo), sinon envoyez-le avec WeTransfer, Google Drive, Dropbox… Le client l'ouvre d'un double-clic (ou depuis ses téléchargements sur téléphone), met un cœur sur ses photos et vous renvoie ses choix. Ensuite : « Importer les choix du client ».</p>" +
+    "<div class='row'><button data-c='see'>👁 Voir la galerie</button><button data-c='show'>📂 Montrer le fichier</button><button class='pri' data-c='ok'>OK</button></div>",
+    function (k) { if (k === "see") N.openPath(file); if (k === "show") N.showItem(file); });
+}
+function openChoices() {
+  if (!S.photos.length) { toast("Ouvrez d'abord le dossier des photos de la galerie."); return; }
+  dialog("<h3>♥ Importer les choix du client</h3><p class='small'>Collez ci-dessous le message de votre client (tout le message, avec la ligne qui commence par RP-CHOIX), ou choisissez le fichier « choix-….txt » qu'il vous a envoyé.</p>" +
+    "<textarea id='cT' rows='8' style='width:100%;font:12px/1.4 Consolas,monospace' placeholder='Collez ici le message du client'></textarea>" +
+    "<div class='row' style='justify-content:flex-start'><button data-c='file'>📄 Choisir le fichier…</button><input type='file' id='cFile' accept='.txt,text/plain' style='display:none'></div>" +
+    "<label class='opt'><input type='checkbox' id='cP' checked><div>Marquer aussi ces photos comme <b>gardées</b> (✔)</div></label>" +
+    "<label class='opt'><input type='checkbox' id='cR' checked><div>Remplacer les choix du client importés avant</div></label>" +
+    "<label class='opt'><input type='checkbox' id='cX' checked><div>Marquer les <b>autres photos</b> comme <b>rejetées</b> (✖). Rien n'est effacé : on les retrouve avec le filtre « ✖ Rejetées ».</div></label>" +
+    "<div class='row'><button data-c='cancel'>Annuler</button><button class='pri' data-c='go'>Importer</button></div>",
+    function (k) {
+      if (k === "file") { keepOpen(); $("cFile").click(); return; }
+      if (k !== "go") return;
+      var known = S.photos.map(function (p) { return {id: p.id, name: p.name}; }), r = RPGAL.parse($("cT").value, known);
+      if (!r || !r.files.length) { toast("Aucun choix reconnu : collez tout le message du client (avec la ligne RP-CHOIX).", 4500); return keepOpen(); }
+      var byName = {}; S.photos.forEach(function (p) { byName[p.name.toLowerCase()] = p; });
+      var found = [], miss = 0, keep = $("cP").checked, rejOthers = $("cX").checked, chosen = {};
+      if ($("cR").checked) S.photos.forEach(function (p) { p.client = null; });
+      r.files.forEach(function (f) {
+        var p = S.byId[f.id] || byName[String(f.id).split(/[\\\/]/).pop().toLowerCase()];
+        if (!p) { miss++; return; }
+        p.client = {c: r.client || "", n: f.note || ""}; if (keep && p.status !== "P") { p.status = "P"; p.auto = false; }
+        chosen[p.id] = true; found.push(p);
+      });
+      var nRej = 0;
+      if (rejOthers && found.length) S.photos.forEach(function (p) { if (!chosen[p.id] && p.status !== "X") { p.status = "X"; p.auto = false; nRej++; } });
+      closeDialog();
+      if (!found.length) { dialog("<h3>Choix du client</h3><p>Aucune des photos choisies n'est dans ce dossier. Ouvrez le dossier d'où vient la galerie.</p><div class='row'><button class='pri' data-c='ok'>OK</button></div>"); return; }
+      S.filter = "client"; S.openGroup = -1; rescore(); refresh(true); saveSoon();
+      var notes = found.filter(function (p) { return p.client.n; });
+      dialog("<h3>♥ " + found.length + " photo(s) choisie(s)" + (r.client ? " par " + esc(r.client) : "") + "</h3>" +
+        "<p>Elles sont dans le filtre « ♥ Choisies par le client »" + (keep ? " et marquées comme gardées" : "") + "." + (nRej ? "<br>" + nRej + " autre(s) photo(s) marquée(s) comme rejetées (filtre « ✖ Rejetées »)." : "") + (miss ?"<br><span style='color:var(--rej)'>" + miss + " photo(s) introuvable(s) dans ce dossier.</span>" : "") + "</p>" +
+        (notes.length ? "<p><b>Ses remarques :</b></p><ul class='small' style='max-height:220px;overflow:auto'>" + notes.map(function (p) { return "<li><b>" + esc(p.name) + "</b> : " + esc(p.client.n) + "</li>"; }).join("") + "</ul>" : "") +
+        "<p class='small'>Vous pouvez aussi copier ces photos dans un dossier à part (<b>Choix " + esc(r.client || "client") + "</b>). Les originaux restent à leur place, rien n'est effacé.</p>" +
+        "<div class='row'><button data-c='copyC'>📁 Copier les choix dans un dossier</button><button class='pri' data-c='ok'>OK</button></div>",
+        function (k) { if (k === "copyC") copyChoices(found, r.client); });
+    });
+  $("cFile").addEventListener("change", function () { var f = this.files && this.files[0]; if (!f) return; f.text().then(function (t) { $("cT").value = t; }); });
+}
+/* copie (jamais déplacée) les photos choisies par le client dans un dossier « Choix <client> » à côté du dossier des photos */
+async function copyChoices(found, client) {
+  if (!N || !found.length) return;
+  var nm = (client || "client").replace(/[\\\/:*?"<>|]+/g, "_").trim() || "client";
+  var dest = join(S.dir, "Choix " + nm), ok = 0, err = 0;
+  S.analysing = true; totalN = found.length; doneN = 0; S.t0 = Date.now(); S.jobOp = "Copie des choix du client"; S.jobPh = "copie vers « Choix " + nm + " »"; prog();
+  for (var i = 0; i < found.length; i++) {
+    try { await N.copy(found[i].path, dest, false); ok++; } catch (e) { err++; }
+    doneN = i + 1; prog();
+  }
+  S.analysing = false; prog();
+  dialog("<h3>📁 Choix copiés</h3><p>" + ok + " photo(s) copiée(s) dans <b>Choix " + esc(nm) + "</b>." + (err ? "<br><span style='color:var(--rej)'>" + err + " erreur(s).</span>" : "") + " Les originaux restent à leur place.</p>" +
+    "<div class='row'><button data-c='open'>📂 Ouvrir le dossier</button><button class='pri' data-c='ok'>OK</button></div>",
+    function (k) { if (k === "open") N.openPath(dest); });
 }
 
 /* ---------------- comparer les photos corrigees (dossier d'export) avec leurs originaux (dossier source) ---------------- */
@@ -2246,9 +2410,9 @@ function stats() {
 
 /* ---------------- guide du premier lancement ---------------- */
 var GUIDE = [
-  ["Bienvenue dans Regard Pur", "Regard Pur trie vos photos pour vous : il repère les <b>floues</b>, les <b>bougées</b>, les <b>yeux fermés</b>, les <b>expositions ratées</b> et regroupe les <b>rafales</b>. Tout se passe sur votre PC, sans internet.<br><br>Le travail se fait en <b>3 étapes</b>, en haut de l'écran : <b>① Trier · ② Retoucher · ③ Exporter</b>."],
+  ["Bienvenue dans Regard Pur", "Regard Pur trie vos photos pour vous : il repère les <b>floues</b>, les <b>bougées</b>, les <b>yeux fermés</b>, les <b>expositions ratées</b> et regroupe les <b>rafales</b>. Tout se passe sur votre PC, sans internet.<br><br>Le travail se fait en <b>3 étapes</b>, en haut de l'écran : <b>① Trier · ② Édition · ③ Exporter</b>."],
   ["① Trier", "<b>Ouvrir un dossier</b>, ou <b>Importer une carte</b> SD. L'analyse démarre toute seule.<br><b>Tri automatique</b> garde les meilleures et écarte les ratées, avec la raison écrite. Corrigez avec <b>P</b> (garder), <b>X</b> (rejeter), <b>1 à 5</b> (étoiles) : Regard Pur <b>apprend vos goûts</b>. <b>Entrée</b> : photo en grand."],
-  ["② Retoucher", "Choisissez une photo dans la bande du bas : <b>retouche rapide</b> (exposition, chaleur), <b>correcteur</b> (enlever une tache ou un objet au pinceau) et <b>retouche portrait</b> (peau, yeux, dents…). Appliquez-la à la photo, à la <b>personne</b> ou à toute la <b>série</b>."],
+  ["② Édition", "Choisissez une photo dans la bande du bas : <b>retouche rapide</b> (exposition, chaleur), <b>correcteur</b> (enlever une tache ou un objet au pinceau) et <b>retouche portrait</b> (peau, yeux, dents…). Appliquez-la à la photo, à la <b>personne</b> ou à toute la <b>série</b>."],
   ["③ Exporter", "Trois choix : <b>quelles photos</b>, <b>où</b>, et si elles doivent être <b>retouchées</b> avec le rendu JM LAB PRO. Les fichiers pour <b>DxO</b> et <b>Lightroom</b> sont écrits aussi. Vos originaux ne sont jamais modifiés."],
   ["Simple ou Expert", "En haut à droite : le mode <b>Simple</b> montre l'essentiel, le mode <b>Expert</b> tous les réglages fins. Les petits <b>?</b> expliquent chaque réglage au survol, et le bouton d'aide rappelle tous les raccourcis."]
 ];
@@ -2482,6 +2646,7 @@ function setTab(t) {
     L.classList.add("rmode");
     if (!L.classList.contains("show")) openLoupe();
     if (!rp.open) rpToggle(); else { rpDraw(); rpPreview(); }
+    editBar();
   } else {
     if (L.classList.contains("rmode")) { L.classList.remove("rmode"); if (rp.open) rpToggle(); if (heal.on) healToggle(); L.classList.remove("show"); full.zoom = false; }
     var ex = t === "exporter";
@@ -2493,12 +2658,28 @@ function setTab(t) {
 }
 $("tabs").addEventListener("click", function (e) { var b = e.target.closest("button[data-t]"); if (b) setTab(b.dataset.t); });
 $("exportPage").addEventListener("click", function (e) { var b = e.target.closest("[data-c=go]"); if (b) doExport(); if (e.target.closest("[data-c=cmpo]")) cmpOrig();
+  if (e.target.closest("[data-c=gal]")) openGallery(); if (e.target.closest("[data-c=galIn]")) openChoices();
   if (e.target.closest("[data-c=pickD]")) { var cur = ($("eD").value || "").trim(); N.pickDir("Dossier d'export", isAbs(cur) ? cur : S.dir).then(function (d) { if (d) $("eD").value = d; }); } });
 function isAbs(p) { return /^([a-zA-Z]:[\\\/]|[\\\/])/.test(p || ""); }
 /* mode Simple / Expert */
 function setMode(expert) { document.body.classList.toggle("simple", !expert); $("cExpert").checked = expert; try { localStorage.setItem("rp_expert", expert ? "1" : "0"); } catch (e) {} }
 $("cExpert").addEventListener("change", function () { setMode(this.checked); if (rp.open) rpDraw(); });
 try { setMode(localStorage.getItem("rp_expert") === "1"); } catch (e) { setMode(false); }
+
+/* ---------------- barre du mode Edition (3.10) ---------------- */
+$("eAB").onclick = function () { abToggle(); };
+$("eApply").onclick = function () {
+  var L = editTargets(), v = $("eProf").value, p = S.byId[S.view[S.cur]]; if (!L.length) return;
+  L.forEach(function (q) { var d = devGet(q); d.profile = v; delete d.neutral; if (d.pro === false && v !== "LABO PRO EV5") d.pro = true; if (q.editThumb) { URL.revokeObjectURL(q.editThumb); q.editThumb = null; } updCard(q); });
+  saveSoon(); if (p) { devShow(p); devChanged(p); }
+  showLoupe(); editCount();
+  toast("Profil appliqué à " + L.length + " photo" + (L.length > 1 ? "s" : "") + ". Faites défiler la bande du bas pour voir le résultat.");
+};
+$("ePaste").onclick = function () {
+  var L = editTargets(), p = S.byId[S.view[S.cur]]; if (!L.length) return;
+  devPasteTo(L); L.forEach(function (q) { if (q.editThumb) { URL.revokeObjectURL(q.editThumb); q.editThumb = null; } });
+  if (p) { devShow(p); adjShow(p); rpPreview(); } showLoupe(); editCount();
+};
 
 /* ---------------- boutons ---------------- */
 $("bOpen").onclick = openFolder; $("bOpen2").onclick = openFolder; $("bImport2").onclick = openImport;
