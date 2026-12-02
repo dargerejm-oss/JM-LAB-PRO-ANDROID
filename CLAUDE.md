@@ -18,7 +18,7 @@
 - Dire clairement ce qui est publié et ce qui ne l'est pas encore.
 
 ## État actuel
-Version 4.14 (bouton « Tout remettre à zéro » dans la grille OUTILS ; 4.13 : « REPARTIR DE ZÉRO » sur l'écran du lot) ; tous les outils demandés sont faits (grille OUTILS : Retouches, Détails, Courbes, Balance des blancs,
+Version 4.14 (bouton « Tout remettre à zéro » dans la grille OUTILS ; bandeau orange de mise à jour : version.json publié avec l'APK, vérifié au démarrage sauf installation Google Play, seule connexion internet ; 4.13 : « REPARTIR DE ZÉRO » sur l'écran du lot) ; tous les outils demandés sont faits (grille OUTILS : Retouches, Détails, Courbes, Balance des blancs,
 Contraste des tons, Sélection, Pinceau, Correcteur, Recadrer, Théâtral, HDR, Double exposition, Éclat glamour, Effets),
 vue en grand, mode d'emploi FR + EN à jour (16 pages, sources dans `store/manuel`, `PAGES` dans `jmabout.js`).
 Ne PAS ajouter : Perspective, Noir et blanc complet.

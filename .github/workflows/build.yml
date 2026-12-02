@@ -55,6 +55,13 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk JM_LAB_PRO.apk
           cp app/build/outputs/bundle/release/app-release.aab JM_LAB_PRO.aab
 
+      - name: Fichier de version (pour le bandeau de mise a jour dans l'appli)
+        run: |
+          VC=$(grep -oP 'versionCode\s+\K[0-9]+' app/build.gradle)
+          VN=$(grep -oP 'versionName\s+"\K[^"]+' app/build.gradle)
+          echo "{\"versionCode\": $VC, \"versionName\": \"$VN\"}" > version.json
+          cat version.json
+
       - name: Publier l'APK et l'AAB
         uses: softprops/action-gh-release@v2
         with:
@@ -65,3 +72,4 @@ jobs:
           files: |
             JM_LAB_PRO.apk
             JM_LAB_PRO.aab
+            version.json

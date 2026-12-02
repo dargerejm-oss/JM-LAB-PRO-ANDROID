@@ -36,8 +36,8 @@ ab.innerHTML = '<div class="abBox">' +
  '<button class="abBtn" style="background:#C9A24A;color:#111" data-a="manuel">📖 ' + T("MODE D'EMPLOI", "USER GUIDE") + '</button>' +
  '<button class="abBtn abI" data-a="insta">📷 ' + T("MON INSTAGRAM", "MY INSTAGRAM") + '</button>' +
  '<div class="abSec"><b>🔒 ' + T("Confidentialité", "Privacy") + '</b><br>' + T(
-   "JM LAB PRO ne collecte aucune donnée personnelle. Vos photos sont traitées uniquement sur votre téléphone et ne sont jamais envoyées sur Internet. Pas de compte, pas de publicité, pas de statistiques. La caméra sert seulement à scanner des QR codes de styles, et l'image n'est pas conservée. Les réglages et styles restent dans l'appli ; les photos sont enregistrées dans le dossier que vous choisissez.",
-   "JM LAB PRO collects no personal data. Your photos are processed only on your phone and are never sent over the Internet. No account, no ads, no analytics. The camera is only used to scan style QR codes, and the image is not kept. Settings and styles stay in the app; photos are saved in the folder you choose.") + '</div>' +
+   "JM LAB PRO ne collecte aucune donnée personnelle. Vos photos sont traitées uniquement sur votre téléphone et ne sont jamais envoyées sur Internet. Pas de compte, pas de publicité, pas de statistiques. La caméra sert seulement à scanner des QR codes de styles, et l'image n'est pas conservée. La seule connexion à Internet sert à vérifier s'il existe une nouvelle version de l'appli (lecture d'un petit fichier sur GitHub, aucune donnée envoyée ; pas pour une installation depuis Google Play). Les réglages et styles restent dans l'appli ; les photos sont enregistrées dans le dossier que vous choisissez.",
+   "JM LAB PRO collects no personal data. Your photos are processed only on your phone and are never sent over the Internet. No account, no ads, no analytics. The camera is only used to scan style QR codes, and the image is not kept. The only Internet connection checks whether a new version of the app exists (reading a small file on GitHub, no data sent; not for a Google Play install). Settings and styles stay in the app; photos are saved in the folder you choose.") + '</div>' +
  '<div class="abSec"><label class="abChk"><input type="checkbox" id="abKeep"> ' + T("Reprendre mes derniers réglages à l'ouverture de l'appli", "Restore my last settings when the app opens") + '</label></div>' +
  '<div class="abSec"><b>🌐 ' + T("Langue", "Language") + '</b>' +
  '<div class="abLang"><button data-a="fr" class="' + (EN ? "" : "on") + '">Français</button><button data-a="en" class="' + (EN ? "on" : "") + '">English</button></div></div>' +
@@ -152,4 +152,19 @@ window.__jmsBack2 = function(){
   if(ab.classList.contains("show")){ ab.classList.remove("show"); return true; }
   return oldBack ? oldBack() : false;
 };
+
+/* ---------- mise a jour : bandeau orange quand une nouvelle version est publiee ---------- */
+window.__jmUpdate = function(j){
+  try{ if(typeof j === "string") j = JSON.parse(j); }catch(e){ return; }
+  if(!j || !j.versionName || document.getElementById("jmUpd")) return;
+  var b = document.createElement("div"); b.id = "jmUpd";
+  b.style.cssText = "position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:3700;background:#FF8C00;color:#111;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 20px rgba(0,0,0,.5);font:600 15px/1.3 system-ui,sans-serif";
+  b.innerHTML = '<span style="font-size:24px">🔔</span><span style="flex:1">' + T("Nouvelle version ", "New version ") + j.versionName + T(" disponible", " available") + '<br><small style="font-weight:400">' + T("Appuyez sur « Mettre à jour », puis ouvrez le fichier téléchargé et choisissez « Installer ».", "Tap “Update”, then open the downloaded file and choose “Install”.") + '</small></span>' +
+    '<button id="jmUpdGo" style="background:#111;color:#FF8C00;border:none;border-radius:10px;padding:10px 12px;font-weight:700">' + T("Mettre à jour", "Update") + '</button>' +
+    '<button id="jmUpdX" style="background:none;border:none;font-size:20px;color:#111;padding:4px">✕</button>';
+  document.body.appendChild(b);
+  document.getElementById("jmUpdGo").onclick = function(){ try{ NAT.openUpdate(); }catch(e){} b.remove(); };
+  document.getElementById("jmUpdX").onclick = function(){ b.remove(); };
+};
+setTimeout(function(){ try{ if(NAT && NAT.checkUpdate) NAT.checkUpdate(); }catch(e){} }, 2500);
 })();
