@@ -859,10 +859,23 @@ function toolsGrid(){
    '<div style="overflow-y:auto;flex:1">' + GRID.map(function(sec){
      return '<div class="x2Sec">' + sec[0] + '</div><div class="x2Grid">' + sec[1].map(function(t){
        return '<button class="x2Tool" data-a="tool" data-k="' + t[0] + '"><span class="i">' + t[1] + '</span>' + t[2] + (t[3](s) ? '<i class="dot"></i>' : '') + '</button>'; }).join("") + '</div>'; }).join("") +
-   '<div class="x2Hint" style="margin-top:10px">' + T("Un point jaune = outil actif sur cette photo.", "A yellow dot = tool in use on this photo.") + '</div></div>', true);
+   '<div class="x2Hint" style="margin-top:10px">' + T("Un point jaune = outil actif sur cette photo.", "A yellow dot = tool in use on this photo.") + '</div>' +
+   (anyTool(s) ? '<button data-a="zero" style="display:block;width:100%;margin-top:12px;padding:14px;background:#5a1f1f;color:#fff;font-weight:bold;border-radius:12px">↺ ' + T("Tout remettre à zéro (désactiver tous les outils)", "Reset everything (turn all tools off)") + '</button>' : '') + '</div>', true);
   HH.tool = function(b){ var k = b.dataset.k; hide(); setTimeout(function(){ openTool(k); }, 30); };
+  HH.zero = function(){ if(!confirm(T("Désactiver tous les outils sur cette photo et remettre tous les réglages à zéro ?\n(Votre signature / filigrane est gardé.)", "Turn all tools off on this photo and reset every setting?\n(Your signature / watermark is kept.)"))) return; resetAllTools(); toolsGrid(); note("↺ " + T("Tous les outils sont désactivés : la photo est revenue à l'original.", "All tools are off: the photo is back to the original.")); };
   HH.close = hide;
 }
+/* au moins un outil actif (un point jaune) */
+function anyTool(s){ return GRID.some(function(sec){ return sec[1].some(function(t){ try{ return t[3](s); }catch(e){ return false; } }); }); }
+/* tout remettre a zero : tous les outils desactives, curseurs a 0 (la signature / le filigrane est garde) */
+function resetAllTools(){
+  put(JSON.parse(JSON.stringify(D)));
+  geo = {r90:0, flip:false, rot:0, crop:null}; heals = []; sels = []; brushes = []; dbl = null;
+  try{ var f = JSON.parse(localStorage.getItem("jms_fx") || "{}"); ["sky", "face", "grad", "grain", "smooth", "sharp", "denoise"].forEach(function(k){ f[k] = 0; }); f.bw = ""; f.crop = ""; localStorage.setItem("jms_fx", JSON.stringify(f)); }catch(e){}
+  tuneSliders().slice(1).forEach(function(r){ if(+r.value !== 0) tuneSet(r, 0); });
+  try{ rerender(); }catch(e){} try{ bar(); }catch(e){}
+}
+window.__jmsResetTools = resetAllTools;
 window.__jmsTools = toolsGrid;
 window.__jmsOpenTool = openTool;
 
