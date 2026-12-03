@@ -6776,6 +6776,12 @@ class App(AppExpert):
         if self.page == 1 and self.periods:
             self.after(1200, lambda: self.page == 1 and self.goto(2))
 
+    def show_summary(self, title, text, ok=True):
+        # pendant l'analyse (page 1) : pas de fenêtre qui cache l'assistant, le bandeau vert et le message suffisent
+        if self.page == 1 and ok:
+            return
+        super().show_summary(title, text, ok)
+
     def set_state(self, state, text=""):
         super().set_state(state, text)
         try:
