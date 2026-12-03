@@ -6193,11 +6193,14 @@ class App(AppExpert):
         self.v_guided.set(False)
         self.v_booktitle.set("L'année")
         self.v_skipdir.set(False)
+        self.v_autoplace.set(False)
 
     # ---------------------------------------------------------------- construction
     def build_ui(self):
         self.v_year.set('')
         self.v_skipdir.set(False)
+        self.v_autoplace.set(False)      # la recherche des lieux (Internet, 1 s par moment) ne se lance que sur demande
+        self._geo = False
         try:
             sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
             self.geometry("%dx%d+0+0" % (min(1240, sw - 10), min(800, sh - 70)))
@@ -6649,7 +6652,7 @@ class App(AppExpert):
         return True
 
     def goto(self, i):
-        if self.job and self.job.is_alive():
+        if self.job and self.job.is_alive() and not getattr(self, '_geo', False):
             self.msg.config(text="Un traitement est en cours : attends la fin ou clique sur STOP.")
             return
         i = max(0, min(self.NP - 1, i))
@@ -6776,7 +6779,26 @@ class App(AppExpert):
         if self.page == 1 and self.periods:
             self.after(1200, lambda: self.page == 1 and self.goto(2))
 
+    def do_geocode(self):
+        self._geo = True
+        super().do_geocode()
+
+    def do_scan(self):
+        self._geo = False
+        super().do_scan()
+
+    def do_export(self):
+        if self.job and self.job.is_alive() and getattr(self, '_geo', False):
+            self.stop_evt.set()                     # on arrête la recherche des lieux avant de créer le livre
+            self.msg.config(text="J'arrête la recherche des lieux, puis je crée le livre…")
+            self.after(1500, self.do_export)
+            return
+        self._geo = False
+        super().do_export()
+
     def show_summary(self, title, text, ok=True):
+        if getattr(self, '_geo', False):
+            return
         # pendant l'analyse (page 1) : pas de fenêtre qui cache l'assistant, le bandeau vert et le message suffisent
         if self.page == 1 and ok:
             return
