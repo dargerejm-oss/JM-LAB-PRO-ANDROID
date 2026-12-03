@@ -145,6 +145,8 @@ def scan_folder(root, year, skip_words, prog, stop):
     files = list_files(root, skip_words)
     total = len(files)
     records = []
+    tous = []
+    SCAN_NOTE[0] = ""
     if not total:
         return records
     done = 0
@@ -158,12 +160,21 @@ def scan_folder(root, year, skip_words, prog, stop):
                 break
             r = f.result()
             done += 1
+            tous.append(r)
             if not year or r['dt'].year == year:
                 records.append(r)
             if time.time() - last > 0.15:
                 last = time.time()
                 prog(100.0 * done / total, "Lecture des photos : %d / %d" % (done, total))
+    if year and not records and tous and not stop.is_set():
+        # l'année demandée ne correspond à aucune photo : on garde tout plutôt que de ne rien trouver
+        SCAN_NOTE[0] = "Aucune photo de %d : j'ai pris toutes les photos du dossier (%s)." % (
+            year, ", ".join(str(a) for a in sorted({x['dt'].year for x in tous})[:6]))
+        records = tous
     return records
+
+
+SCAN_NOTE = [""]
 
 
 # ======================================================================================
@@ -6181,9 +6192,12 @@ class App(AppExpert):
         self.v_autorot.set(False)
         self.v_guided.set(False)
         self.v_booktitle.set("L'année")
+        self.v_skipdir.set(False)
 
     # ---------------------------------------------------------------- construction
     def build_ui(self):
+        self.v_year.set('')
+        self.v_skipdir.set(False)
         try:
             sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
             self.geometry("%dx%d+0+0" % (min(1240, sw - 10), min(800, sh - 70)))
@@ -6745,11 +6759,18 @@ class App(AppExpert):
 
     # ---------------------------------------------------------------- scan : après l'analyse on passe à la page suivante
     def do_reanalyse(self):
+        if not self.records:
+            self.v_scanmsg.set("⚠ 0 photo trouvée dans ce dossier. Vérifie que tu as choisi le bon dossier : "
+                               "les photos (JPG, HEIC, PNG…) doivent être dedans ou dans ses sous-dossiers.")
+            self.lbl_scan.config(fg='#c62828')
+            return
+        self.lbl_scan.config(fg='#1b5e20')
         super().do_reanalyse()
         try:
             kept = sum(len(p['photos']) for p in self.periods)
             self.v_scanmsg.set("✔ %d photos lues · %d moments trouvés · %d journées de shooting écartées (%d photos)" % (
-                len(self.records), len(self.periods), len(self.shoots), self.shoot_photos))
+                len(self.records), len(self.periods), len(self.shoots), self.shoot_photos)
+                + (("\n" + SCAN_NOTE[0]) if SCAN_NOTE[0] else ""))
         except Exception:
             pass
         if self.page == 1 and self.periods:
