@@ -222,6 +222,15 @@ def _pick(lst, i):
     return lst[i if 0 <= i < len(lst) else 0]
 
 
+def _ts(dt):
+    """Date -> secondes, sans planter sous Windows pour les dates avant 1970 ou absurdes (Errno 22)."""
+    try:
+        v = dt.timestamp()
+        return v if v > 0 else 0
+    except (OSError, OverflowError, ValueError):
+        return 0
+
+
 def propre(s):
     s = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', "", str(s or ""))
     return s.strip(" .")
@@ -608,7 +617,7 @@ def construire_plan(o, rapport, stop):
             cible = os.path.join(dossier, "%s-%d%s" % (stem, k, ext))
         if not doublon:
             pris[cible.lower()] = p
-        plan.append({"src": p, "dst": cible, "dup": doublon, "size": taille, "ts": dt.timestamp()})
+        plan.append({"src": p, "dst": cible, "dup": doublon, "size": taille, "ts": _ts(dt)})
         if o.get("sidecars", True) and not doublon:
             d0 = os.path.dirname(p)
             if d0 not in listes:
@@ -636,7 +645,7 @@ def construire_plan(o, rapport, stop):
                         ts2 = os.path.getsize(sp)
                     except OSError:
                         ts2 = 0
-                    plan.append({"src": sp, "dst": sc, "size": ts2, "ts": dt.timestamp(),
+                    plan.append({"src": sp, "dst": sc, "size": ts2, "ts": _ts(dt),
                                  "dup": os.path.exists(sc) or sc.lower() in pris})
                     pris[sc.lower()] = sp
     if lieux:
