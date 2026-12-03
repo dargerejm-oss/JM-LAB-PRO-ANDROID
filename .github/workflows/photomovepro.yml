@@ -27,12 +27,12 @@ jobs:
           python-version: '3.12'
 
       - name: Verifier le programme
-        run: python -m py_compile PHOTO_MOVE_PRO.py
+        run: python -m py_compile "$PWD/PHOTO_MOVE_PRO.py"
 
       - name: Fabriquer PhotoMovePro.exe
         run: |
           python -m pip install --quiet pyinstaller
-          python -m PyInstaller --noconfirm --onedir --windowed --name PhotoMovePro --icon icon.ico --distpath ../../dist --workpath ../../build_pyi --specpath ../../build_pyi --add-data "$PWD/PHOTO_MOVE_PRO_mode_emploi.pdf;." --add-data "$PWD/PHOTO_MOVE_PRO_user_guide.pdf;." PHOTO_MOVE_PRO.py
+          python -m PyInstaller --noconfirm --onedir --windowed --name PhotoMovePro --icon "$PWD/icon.ico" --distpath ../../dist --workpath ../../build_pyi --specpath ../../build_pyi --add-data "$PWD/PHOTO_MOVE_PRO_mode_emploi.pdf;." --add-data "$PWD/PHOTO_MOVE_PRO_user_guide.pdf;." "$PWD/PHOTO_MOVE_PRO.py"
           Get-ChildItem ../../dist/PhotoMovePro | Select-Object -First 10
 
       - name: Fabriquer l'installateur
