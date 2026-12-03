@@ -39,9 +39,11 @@ th { background: #f4f1ea; font-size: 8.8pt; }
 .cover .who { font-size: 10pt; color: #aaa; }
 .cover .ver { position: absolute; bottom: 10mm; font-size: 9pt; color: #777; }
 .toc { list-style: none; padding: 0; margin: 4mm 0 0; }
-.toc li { display: flex; gap: 3mm; padding: 0.9mm 0; border-bottom: 0.3mm dotted #ccc; font-size: 9.6pt; }
+.toc li { display: flex; gap: 3mm; padding: 0.6mm 0; border-bottom: 0.3mm dotted #ccc; font-size: 9.6pt; }
 .toc li span:first-child { width: 7mm; color: #C9A24A; font-weight: 800; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5mm 5mm; }
+.credit { font-size: 8pt; color: #9a8f78; margin-top: 3mm; } .credit a { color: #7a5a14; text-decoration: underline; } .cover .credit { position: absolute; bottom: 20mm; color: #b9ae96; font-size: 8.6pt; } .cover .credit a { color: #D2AD59; }
+.sup4 .row .txt { font-size: 9.6pt; } .cb { display:inline-block; color:#fff; border-radius:1.2mm; padding:0 1.6mm; font-weight:800; font-size:8.4pt; } .cb.bk{background:#7a4b1e} .cb.pd{background:#b3342d} .cb.wb{background:#1f7a55} .cb.vd{background:#5a3fa0}
 </style>
 </head>
 <body>
@@ -50,7 +52,8 @@ th { background: #f4f1ea; font-size: 8.8pt; }
   <h1>REGARD PUR</h1>
   <div class="sub">Mode d'emploi</div>
   <div class="who">Trier · Retoucher · Exporter vos photos<br>sur votre PC, sans internet<br>par JM.Dargère</div>
-  <div class="ver">Version 3.9.4 • novembre 2026</div>
+  <div class="credit">Développé par JM.DARGERE avec Claude Code · <a href="https://www.instagram.com/jean_michel_dargere/">Instagram @jean_michel_dargere</a></div>
+  <div class="ver">Version 3.11.0 • novembre 2026</div>
 </section>
 <section class="page">
   <h1>Sommaire</h1>
@@ -66,14 +69,16 @@ th { background: #f4f1ea; font-size: 8.8pt; }
     <li><span>9</span><span>Amélioration IA (déflouter, restaurer, agrandir, débruiter, visages)</span></li>
     <li><span>10</span><span>Portrait, correcteur, RAW, rotation, corbeille, tirage</span></li>
     <li><span>11</span><span>Exporter</span></li>
-    <li><span>12</span><span>Raccourcis clavier</span></li>
-    <li><span>13</span><span>Questions fréquentes, langue, confidentialité</span></li>
+    <li><span>12</span><span>④ Supports : Book, PDF, page web, diaporama vidéo</span></li>
+    <li><span>13</span><span>Raccourcis clavier</span></li>
+    <li><span>14</span><span>Questions fréquentes, langue, confidentialité</span></li>
   </ul>
-  <h3>En trois étapes</h3>
+  <h3>En quatre étapes</h3>
   <ol>
     <li><b>① Trier</b> : ouvrez un dossier ; Regard Pur analyse chaque photo et propose de garder les meilleures.</li>
     <li><b>② Retoucher</b> : corrigez les défauts en un clic, ou réglez finement (comme JM LAB PRO).</li>
-    <li><b>③ Exporter</b> : copiez les photos gardées, retouchées si vous le souhaitez.</li>
+    <li><b>③ Exporter</b> : copiez ou rangez les photos gardées dans des dossiers, retouchées si vous le souhaitez.</li>
+    <li><b>④ Supports</b> : fabriquez un fichier fini : Book à imprimer, PDF, page web ou diaporama vidéo.</li>
   </ol>
   <div class="tip">Vos <b>originaux ne sont jamais modifiés</b>. Tout se passe sur votre PC, sans internet (sauf l'option « Lieux GPS », que vous lancez vous-même).</div>
 <div class="foot"><span>Regard Pur – Mode d'emploi</span><span>2</span></div>
@@ -93,7 +98,7 @@ th { background: #f4f1ea; font-size: 8.8pt; }
     <li>Ou : clic droit sur le fichier → <b>Propriétés</b> → cocher <b>Débloquer</b>.</li>
   </ul>
   <h3>Premier lancement</h3>
-  <p>Un petit guide en 5 écrans présente les trois étapes. Vous pouvez le revoir à tout moment avec le bouton <span class="k">?</span> en haut à droite, puis <b>Revoir le guide</b>.</p>
+  <p>Un petit guide en 5 écrans présente les quatre étapes. Vous pouvez le revoir à tout moment avec le bouton <span class="k">?</span> en haut à droite, puis <b>Revoir le guide</b>.</p>
   <h3>Mode Simple ou Expert</h3>
   <p>En haut à droite : <b>Simple</b> montre l'essentiel, <b>Expert</b> tous les réglages fins. Les bulles <span class="k">?</span> expliquent chaque réglage au survol.</p>
   <div class="tip">L'intelligence artificielle (déflouter, débruiter, visages…) est incluse dans le programme : c'est pour cela qu'il est assez gros (environ 600 Mo). Elle utilise la carte graphique du PC si possible.</div>
@@ -214,11 +219,34 @@ th { background: #f4f1ea; font-size: 8.8pt; }
   <p><b>Comparer les corrigées avec leurs originaux</b> : retrouve l'original de chaque photo corrigée (même renommée) et les montre côte à côte ; flèches ← → pour passer à la suivante.</p>
   <p><b>Dossier</b> : un nom (sous-dossier du dossier des photos) ou « 📂 Parcourir… » pour choisir ou créer un dossier n'importe où.</p>
   <p><b>Barre de travail</b> (en bas de l'écran, pour l'analyse, l'IA, l'export…) : sablier dont le sable passe du rouge au vert, phase en cours écrite sur la barre, pourcentage, temps écoulé et temps restant ; bouton <b>■ Arrêter</b> (ce qui est fait est gardé).</p>
-  <div class="tip">Rien n'est effacé. Un bilan s'affiche à la fin, avec le temps gagné estimé.</div>
+  <div class="tip">Book, PDF, page web, diaporama : voir ④ Supports (section suivante). Rien n'est effacé. Un bilan s'affiche à la fin, avec le temps gagné estimé.</div>
 <div class="foot"><span>Regard Pur – Mode d'emploi</span><span>13</span></div>
 </section>
+<section class="page sup4">
+  <h2><span class="n">12</span>④ Supports : Book, PDF, page web, diaporama</h2>
+  <p>Un <b>support</b> est un <b>fichier fini</b> à partager, envoyer, imprimer ou projeter. Il se fabrique dans l'onglet <b>④ Supports</b> (clair, pour ne pas le confondre avec les écrans sombres). Il est rangé à part, dans le dossier <b>Supports</b>, et ne se mélange jamais à vos photos : <b>③ Exporter</b> sert seulement à copier ou ranger des photos dans des dossiers.</p>
+  <img class="wide" src="c13.jpg" alt="" style="width:78%;margin:1mm auto 2mm">
+  <ul>
+    <li><span class="cb bk">Book</span> pour l'<b>imprimeur</b> : A4 paysage, 300 dpi, page de titre, préface, chapitres (par dossier ou par mois), légendes lieu puis date. Les photos nommées <b>DP1, DP2…</b> passent en double page ; les portraits se placent par deux.</li>
+    <li><span class="cb pd">PDF</span> pour le <b>partage</b> : léger, une photo par page, légendes, planche contact, filigrane.</li>
+    <li><span class="cb wb">Page web</span> : un seul fichier avec les photos, grille, grande vue, diaporama, plein écran ; s'ouvre sur ordinateur et téléphone.</li>
+    <li><span class="cb vd">Diaporama vidéo</span> pour la <b>projection</b> : fondu enchaîné, mouvement doux, légendes, musique au choix ; MP4.</li>
+  </ul>
+  <div class="foot"><span>Regard Pur – Mode d'emploi</span><span>14</span></div>
+</section>
+<section class="page sup4">
+  <h2><span class="n">12</span>④ Supports (suite)</h2>
+  <p><b>Les photos</b> sont celles que vous choisissez (gardées, tout sauf rejetées, 3 étoiles et plus, affichées, sélection), <b>telles que vues dans ② Édition</b>.</p>
+  <img class="wide" src="c14.jpg" alt="" style="width:62%;margin:1mm auto 2mm">
+  <p><b>Pendant la création</b> : sablier et grande barre en bas, avec la <b>phase</b> en cours (le diaporama a 2 phases : préparation, puis enregistrement), le pourcentage, le <b>temps écoulé et le temps restant</b>, et le bouton <b>■ Arrêter</b>. À la fin : grand bandeau vert <b>✔ TERMINÉ</b>, son, et boutons <b>Voir</b> / <b>Montrer le fichier</b>.</p>
+  <p><b>Mes supports</b> (en bas de la page) : la liste de ce que vous avez créé, avec <b>Voir</b>, <b>Montrer</b> et <b>Copier le chemin</b> pour l'envoyer.</p>
+  <p><b>♥ Galerie client</b> se trouve aussi ici : la page où votre client met un cœur sur ses préférées ; <b>Importer les choix du client</b> les retrouve dans le filtre « ♥ Choisies par le client ».</p>
+  <div class="tip">La vidéo s'enregistre en temps réel : laissez la fenêtre ouverte et ne mettez pas l'ordinateur en veille.</div>
+<div class="credit">Développé par JM.DARGERE avec Claude Code · <a href="https://www.instagram.com/jean_michel_dargere/">Instagram @jean_michel_dargere</a></div>
+<div class="foot"><span>Regard Pur – Mode d'emploi</span><span>15</span></div>
+</section>
 <section class="page">
-  <h2><span class="n">12</span>Raccourcis clavier</h2>
+  <h2><span class="n">13</span>Raccourcis clavier</h2>
   <table>
     <tr><th>Touche</th><th>Action</th></tr>
     <tr><td>P / X / U</td><td>Garder / Rejeter / Annuler le choix</td></tr>
@@ -235,17 +263,18 @@ th { background: #f4f1ea; font-size: 8.8pt; }
     <tr><td>Ctrl + A / Ctrl + Z</td><td>Tout sélectionner / annuler</td></tr>
     <tr><td>Ctrl + / Ctrl − / Ctrl 0</td><td>Agrandir / réduire / remettre la taille d'affichage (petit écran)</td></tr>
   </table>
-<div class="foot"><span>Regard Pur – Mode d'emploi</span><span>14</span></div>
+<div class="foot"><span>Regard Pur – Mode d'emploi</span><span>16</span></div>
 </section>
 <section class="page">
-  <h2><span class="n">13</span>Questions fréquentes</h2>
+  <h2><span class="n">14</span>Questions fréquentes</h2>
   <h3>Mes originaux sont-ils modifiés ?</h3><p>Jamais. Les retouches sont faites à l'export, dans de nouveaux fichiers.</p>
   <h3>Une photo nette est jugée floue (ou l'inverse)</h3><p>Utilisez <b>Pas d'accord</b> : Regard Pur se règle sur votre œil pour tout le dossier.</p>
   <h3>L'IA est lente</h3><p>Sans carte graphique, déflouter une grande photo peut prendre plusieurs minutes. Les petites photos et « Restaurer » sont rapides.</p>
   <h3>Comment reprendre mon style Lightroom ou DxO ?</h3><p>Options expert → <b>Apprendre mon style</b> → choisissez un dossier retouché (.xmp, JPEG exportés, .dop). « Mon style » apparaît dans Retoucher.</p>
   <h3>Langue</h3><p>Français ou anglais selon Windows ; bouton <b>English / Français</b> dans l'aide <span class="k">?</span>.</p>
   <h3>Confidentialité</h3><p>Aucune photo ne quitte votre PC. Seule l'option <b>Lieux GPS</b>, lancée par vous, envoie des coordonnées arrondies (environ 1 km) à OpenStreetMap.</p>
-<div class="foot"><span>Regard Pur – Mode d'emploi</span><span>15</span></div>
+<div class="credit">Développé par JM.DARGERE avec Claude Code · <a href="https://www.instagram.com/jean_michel_dargere/">Instagram @jean_michel_dargere</a></div>
+<div class="foot"><span>Regard Pur – Mode d'emploi</span><span>17</span></div>
 </section>
 </body>
 </html>

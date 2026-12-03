@@ -250,7 +250,7 @@ body.simple .expert{display:none!important}
 #rpPanel{position:static;display:block;width:auto;border:0;top:auto;bottom:auto}
 #lpHeal.on{background:var(--gold);color:#111;border-color:var(--gold);font-weight:700}
 
-body.tab-exporter #side,body.tab-exporter #panel{display:none}
+body.tab-exporter #side,body.tab-exporter #panel,body.tab-supports #side,body.tab-supports #panel{display:none}
 
 /* « Pas d'accord » */
 .disagree{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:2px 0 8px;padding:6px 8px;border:1px dashed var(--line);border-radius:8px}
@@ -372,3 +372,46 @@ body.jobOn #toast{bottom:74px}
 #lpStrip{height:112px}
 #lpStrip .th{height:94px}
 #eCount{color:var(--gold)}
+
+/* ---------- etape 4 : SUPPORTS (fichiers finis a partager, envoyer, imprimer ou projeter) : look clair, bien distinct du rangement ---------- */
+#tabs button.tSup{border-color:#c8a35a}
+#tabs button.tSup.on{background:#f1e6cc;color:#2a2418}
+#tabs button.tSup.on i{background:#8a6a1f;color:#fff}
+.credit{margin:14px 0 0;font-size:12px;color:var(--mut);opacity:.85}
+.credit a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.credit a:hover{color:var(--gold)}
+#supportsPage{position:absolute;inset:0;overflow:auto;display:none;padding:26px 24px 40px;background:#f1ece0;color:#25221b;user-select:text}
+#supportsPage .sp{max-width:1040px;margin:0 auto}
+#supportsPage h2{margin:0 0 4px;font:400 28px Georgia,serif;color:#2a2418}
+#supportsPage .lead{color:#6a6150;margin:0 0 20px;max-width:760px}
+#supportsPage .fmts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+#supportsPage .fmt{background:#fff;border:1px solid #ddd3bd;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 2px 10px rgba(60,45,10,.07)}
+#supportsPage .fmt .band{padding:14px 16px;color:#fff;display:flex;align-items:center;gap:12px}
+#supportsPage .fmt .band b{font-size:20px;font-weight:700}
+#supportsPage .fmt .band .em{font-size:30px;line-height:1}
+#supportsPage .fmt .band .tag{margin-left:auto;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:rgba(255,255,255,.25);padding:3px 9px;border-radius:99px}
+#supportsPage .fmt .body{padding:14px 16px 16px;flex:1;display:flex;flex-direction:column;gap:10px}
+#supportsPage .fmt p{margin:0;color:#4b4435;font-size:14px}
+#supportsPage .fmt .for{font-size:12.5px;color:#7a705b}
+#supportsPage button{background:#fff;color:#25221b;border:1px solid #cdbf9f}
+#supportsPage button:hover{background:#f7f0e0}
+#supportsPage .fmt button.mk{margin-top:auto;font-weight:700;font-size:15px;padding:10px 14px;color:#fff;border:0}
+#supportsPage .f-book .band,#supportsPage .f-book button.mk{background:#7a4b1e}
+#supportsPage .f-pdf .band,#supportsPage .f-pdf button.mk{background:#b3342d}
+#supportsPage .f-web .band,#supportsPage .f-web button.mk{background:#1f7a55}
+#supportsPage .f-vid .band,#supportsPage .f-vid button.mk{background:#5a3fa0}
+#supportsPage .fmt button.mk:hover{filter:brightness(1.1)}
+#supportsPage .card3{background:#fff;border:1px solid #ddd3bd;border-radius:14px;padding:14px 16px;margin:18px 0}
+#supportsPage .card3 h3{margin:0 0 8px;font-size:16px}
+#supportsPage .card3 .small{color:#6a6150;margin:0 0 10px}
+#supportsPage .mine{display:grid;gap:8px}
+#supportsPage .mrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 10px;border:1px solid #e7dfcb;border-radius:10px;background:#fcfaf5}
+#supportsPage .mrow .bd{font-size:11px;font-weight:700;color:#fff;padding:3px 9px;border-radius:99px;text-transform:uppercase;letter-spacing:.05em}
+#supportsPage .mrow .nm{font-weight:600;flex:1;min-width:180px;word-break:break-all}
+#supportsPage .mrow .mt{color:#7a705b;font-size:12.5px}
+#supportsPage .mrow button{padding:5px 10px;font-size:13px}
+#supportsPage .credit{color:#8a806a;margin-top:26px;text-align:center}
+#supportsPage .credit a{color:#6a5a2a}
+.dlgDone{background:#2e9f5b;color:#fff;font-size:24px;font-weight:800;text-align:center;padding:12px;border-radius:10px;margin:2px 0 12px;letter-spacing:.06em}
+.box .credit{text-align:center;margin-top:12px}
+.box label.sp3{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center}

@@ -2075,8 +2075,7 @@ function openExport() {
     "</div>" +
     "<div class='go'><button class='pri big' data-c='go'><svg class='ic'><use href='#i-export'/></svg>Exporter</button></div>" +
     "<div class='go'><button data-c='cmpo' data-tip='Pour chaque photo corrigée du dossier d’export, retrouve la photo originale dans le dossier source et les montre côte à côte'><svg class='ic'><use href='#i-compare'/></svg>Comparer les corrigées avec leurs originaux</button></div>" +
-    "<div class='card2'><h3><i>♥</i>Galerie pour le client</h3><p class='small'>Une page à envoyer à votre client : il voit ses photos (telles que vous les avez retouchées), met un cœur sur celles qu'il préfère, écrit un mot s'il veut, puis vous renvoie ses choix. Regard Pur les retrouve ensuite dans le filtre « ♥ Choisies par le client ».</p>" +
-      "<div style='display:flex;gap:8px;flex-wrap:wrap'><button class='pri' data-c='gal'>♥ Créer la galerie…</button><button data-c='galIn' data-tip='Collez le message du client, ou choisissez le fichier qu’il vous a envoyé'>Importer les choix du client…</button></div></div></div>";
+    "<p class='small' style='margin-top:14px'>Pour créer un Book, un PDF, une page web, un diaporama vidéo ou une galerie client : étape <b>④ Supports</b>.</p></div>";
   renderWire();
 }
 async function doExport() {
@@ -2581,7 +2580,7 @@ function help() {
      ["Entrée", "Vue en grand"], ["Échap", "Revenir à la grille"], ["Z", "Zoom 100 % sur les yeux ou la zone nette"], ["F", "Montrer / cacher visages et zone nette"],
      ["C", "Comparer (sélection ou série)"], ["Espace", "Ouvrir / fermer la série"], ["G", "Regrouper les séries oui / non"], ["Ctrl + clic", "Sélectionner plusieurs photos"], ["Maj + clic", "Sélectionner une suite"],
      ["Ctrl + A", "Tout sélectionner"], ["Ctrl + Z", "Annuler la dernière action"]].map(function (r) { return "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td></tr>"; }).join("") +
-    "</table><p class='small'>Score : netteté mesurée à 100 % (sur les yeux s'il y a un visage), flou de bougé, yeux fermés, exposition. Il apprend de vos choix P / X.</p><div class='row'><button data-c='lang' class='notr'>" + (window.__rpLang === "en" ? "🇫🇷 Français" : "🇬🇧 English") + "</button><button data-c='manual'>📘 Mode d'emploi (PDF)</button><button data-c='guide'>Revoir le guide</button><button class='pri' data-c='ok'>OK</button></div>", function (c) { if (c === "guide") guide(0); if (c === "manual" && N && N.openManual) N.openManual(window.__rpLang || "fr"); if (c === "lang" && window.__rpSetLang) window.__rpSetLang(window.__rpLang === "en" ? "fr" : "en"); });
+    "</table><p class='small'>Score : netteté mesurée à 100 % (sur les yeux s'il y a un visage), flou de bougé, yeux fermés, exposition. Il apprend de vos choix P / X.</p><p class='credit'>Développé par JM.DARGERE avec Claude Code · <a href='https://www.instagram.com/jean_michel_dargere/' target='_blank' rel='noopener'>Instagram @jean_michel_dargere</a></p><div class='row'><button data-c='lang' class='notr'>" + (window.__rpLang === "en" ? "🇫🇷 Français" : "🇬🇧 English") + "</button><button data-c='manual'>📘 Mode d'emploi (PDF)</button><button data-c='guide'>Revoir le guide</button><button class='pri' data-c='ok'>OK</button></div>", function (c) { if (c === "guide") guide(0); if (c === "manual" && N && N.openManual) N.openManual(window.__rpLang || "fr"); if (c === "lang" && window.__rpSetLang) window.__rpSetLang(window.__rpLang === "en" ? "fr" : "en"); });
 }
 
 /* ---------------- clavier ---------------- */
@@ -2636,12 +2635,12 @@ document.addEventListener("keydown", function (e) {
 S.tab = "trier";
 function setTab(t) {
   if (t !== "trier" && !S.photos.length) { toast("Ouvrez d'abord un dossier de photos."); t = "trier"; }
-  S.tab = t; document.body.classList.remove("tab-trier", "tab-retoucher", "tab-exporter"); document.body.classList.add("tab-" + t);
+  S.tab = t; document.body.classList.remove("tab-trier", "tab-retoucher", "tab-exporter", "tab-supports"); document.body.classList.add("tab-" + t);
   Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function (b) { b.classList.toggle("on", b.dataset.t === t); });
   Array.prototype.forEach.call(document.querySelectorAll(".subT"), function (d) { d.classList.toggle("on", d.dataset.for === t); });
   var L = $("loupe");
   if (t === "retoucher") {
-    $("exportPage").style.display = "none"; $("grid").style.display = S.photos.length ? "grid" : "none";
+    $("exportPage").style.display = "none"; $("supportsPage").style.display = "none"; $("grid").style.display = S.photos.length ? "grid" : "none";
     if (S.cur < 0) setCur(0);
     L.classList.add("rmode");
     if (!L.classList.contains("show")) openLoupe();
@@ -2649,10 +2648,11 @@ function setTab(t) {
     editBar();
   } else {
     if (L.classList.contains("rmode")) { L.classList.remove("rmode"); if (rp.open) rpToggle(); if (heal.on) healToggle(); L.classList.remove("show"); full.zoom = false; }
-    var ex = t === "exporter";
-    $("exportPage").style.display = ex ? "block" : "none"; $("grid").style.display = !ex && S.photos.length ? "grid" : "none";
+    var ex = t === "exporter", su = t === "supports";
+    $("exportPage").style.display = ex ? "block" : "none"; $("supportsPage").style.display = su ? "block" : "none"; $("grid").style.display = !ex && !su && S.photos.length ? "grid" : "none";
     $("empty").style.display = S.photos.length ? "none" : "flex";
     if (ex) { $("empty").style.display = "none"; openExport(); }
+    else if (su) { $("empty").style.display = "none"; openSupports(); }
     else refresh(false);
   }
 }
@@ -2681,6 +2681,180 @@ $("ePaste").onclick = function () {
   if (p) { devShow(p); adjShow(p); rpPreview(); } showLoupe(); editCount();
 };
 
+/* ---------------- ETAPE 4 : SUPPORTS (Book, PDF, Page web, Diaporama video) ----------------
+   Des fichiers FINIS a partager, envoyer, imprimer ou projeter : ce n'est pas du rangement de photos (etape 3).
+   Ils vont dans le sous-dossier « Supports » (jamais melanges aux photos), avec un nom clair et la liste « Mes supports ».
+   Les photos y sont telles que vues dans Edition (meme developpement que l'export). Le fabricant est dans albums.js. */
+var SUP = (function () { try { return JSON.parse(localStorage.getItem("rp_sup")) || {}; } catch (e) { return {}; } })();
+function supSave() { try { localStorage.setItem("rp_sup", JSON.stringify(SUP)); } catch (e) {} }
+var SUPK = {
+  book: {em: "📖", name: "Book", tag: "Imprimeur", cls: "f-book", col: "#7a4b1e", txt: "Un livre photo prêt à imprimer : A4 paysage 29,7 × 21 cm en 300 dpi, page de titre, préface, chapitres, légendes (lieu puis date), doubles pages (photos DP) et portraits par deux.", pour: "Pour : l'imprimeur de livres, un cadeau, un tirage."},
+  pdf: {em: "📄", name: "PDF", tag: "Partage", cls: "f-pdf", col: "#b3342d", txt: "Un PDF léger pour montrer ou envoyer vos photos : une photo par page, sans recadrage, avec légendes, planche contact et filigrane si vous voulez les protéger.", pour: "Pour : l'envoyer par e-mail, le montrer à un client ou à une galerie."},
+  web: {em: "🌐", name: "Page web", tag: "Web", cls: "f-web", col: "#1f7a55", txt: "Une seule page autonome (photos comprises) : grille, grande vue, diaporama automatique, plein écran. S'ouvre dans n'importe quel navigateur, sur ordinateur comme sur téléphone.", pour: "Pour : l'envoyer par lien, la mettre sur votre site."},
+  vid: {em: "🎞️", name: "Diaporama vidéo", tag: "Projection", cls: "f-vid", col: "#5a3fa0", txt: "Une vidéo : fondu enchaîné, mouvement doux sur chaque photo, légendes, musique de votre choix. Fichier MP4 (ou WebM) lisible partout.", pour: "Pour : projeter lors d'une expo, un écran, YouTube, un message."},
+  gal: {em: "♥", name: "Galerie client", tag: "Choix du client", cls: "f-gal", col: "#a8456f"}
+};
+function capOf(p, mode) {
+  var place = p.place ? p.place.replace(/-/g, " · ") : "", t = when(p), date = "";
+  if (t) { try { date = new Date(t).toLocaleDateString("fr-FR", {day: "numeric", month: "long", year: "numeric"}); } catch (e) {} }
+  if (mode === "place") return place; if (mode === "date") return date;
+  return mode === "none" ? "" : place && date ? place + " — " + date : place || date;
+}
+function dirOf(p) { var s = (p.path || p.name || "").split(/[\\\/]/); return s.length > 1 ? s[s.length - 2] : ""; }
+async function supBitmap(p) {
+  var st = devStyle(p); if (st && !st.rotOnly && p.raw && !p.rawDev) await rawEnsure(p);
+  var jpg = await developOne(p, st || {rotOnly: true, rot: 0, q: 95});
+  return createImageBitmap(new Blob([jpg]), {imageOrientation: "from-image"});
+}
+function beep() { try { var ac = new (window.AudioContext || window.webkitAudioContext)(), o = ac.createOscillator(), g = ac.createGain(); o.connect(g); g.connect(ac.destination); o.frequency.value = 880; g.gain.value = 0.12; o.start(); setTimeout(function () { try { o.stop(); ac.close(); } catch (e) {} }, 380); } catch (e) {} }
+function supFile() { return join(join(S.dir, "Supports"), ".regardpur-supports.json"); }
+async function supList() { try { var l = JSON.parse(await N.readText(supFile()) || "[]"), out = []; for (var i = 0; i < l.length; i++) if (await N.exists(l[i].file)) out.push(l[i]); return out; } catch (e) { return []; } }
+async function supAdd(e) {
+  try { var l = []; try { l = JSON.parse(await N.readText(supFile()) || "[]"); } catch (x) {} l = l.filter(function (o) { return o.file !== e.file; }); l.unshift(e); await N.writeText(supFile(), JSON.stringify(l.slice(0, 60)));
+    var d = join(S.dir, "Supports"); if (!(await N.exists(join(d, ".regardpur-export")))) await N.writeText(join(d, ".regardpur-export"), "Dossier cree par Regard Pur"); } catch (x) {}
+}
+var SUPL = [];
+async function supRenderMine() {
+  var box = $("supMine"); if (!box) return; SUPL = await supList();
+  if (!SUPL.length) { box.innerHTML = "<h3>Mes supports</h3><p class='small'>Rien pour l'instant. Choisissez un support ci-dessus : une fois créé, il apparaît ici, prêt à être ouvert, montré ou envoyé.</p>"; return; }
+  box.innerHTML = "<h3>Mes supports</h3><div class='mine'>" + SUPL.map(function (e, i) {
+    var K = SUPK[e.kind] || SUPK.pdf, d = e.date ? new Date(e.date).toLocaleDateString("fr-FR", {day: "numeric", month: "short", year: "numeric"}) : "";
+    return "<div class='mrow'><span class='bd' style='background:" + K.col + "'>" + K.name + "</span><span class='nm'>" + esc(e.name) + "</span><span class='mt'>" + (e.n ? e.n + " photos · " : "") + (e.mb ? String(e.mb).replace(".", ",") + " Mo · " : "") + d + "</span>" +
+      "<button data-o='see' data-i='" + i + "'>👁 Voir</button><button data-o='show' data-i='" + i + "'>📂 Montrer</button><button data-o='path' data-i='" + i + "' data-tip='Copie l’emplacement du fichier pour le coller dans un message'>📋 Copier le chemin</button></div>";
+  }).join("") + "</div>";
+}
+async function openSupports() {
+  var pg = $("supportsPage");
+  if (!N) { pg.innerHTML = "<div class='sp'><h2>Supports</h2><p class='lead'>La création de supports (Book, PDF, page web, diaporama vidéo) se fait dans la version PC de Regard Pur.</p></div>"; return; }
+  if (!S.photos.length) { pg.innerHTML = "<div class='sp'><h2>Supports</h2><p class='lead'>Ouvrez d'abord un dossier de photos (étape 1 : Trier).</p></div>"; return; }
+  var nP = S.photos.filter(function (p) { return p.status === "P"; }).length;
+  pg.innerHTML = "<div class='sp'><h2>Supports</h2><p class='lead'>Ici, on fabrique des <b>fichiers finis</b> à partager, envoyer, imprimer ou projeter. Ils sont rangés à part, dans le dossier <b>Supports</b>, et ne se mélangent jamais à vos photos. Pour simplement copier ou ranger des photos dans des dossiers, c'est l'étape ③ Exporter.<br>Photos prises : vos <b>gardées</b> (" + nP + "), ou un autre choix à la création.</p>" +
+    "<div class='fmts'>" + ["book", "pdf", "web", "vid"].map(function (k) { var K = SUPK[k]; return "<div class='fmt " + K.cls + "'><div class='band'><span class='em'>" + K.em + "</span><b>" + K.name + "</b><span class='tag'>" + K.tag + "</span></div><div class='body'><p>" + K.txt + "</p><div class='for'>" + K.pour + "</div><button class='mk' data-s='" + k + "'>Créer un " + (k === "vid" ? "diaporama" : K.name.toLowerCase()) + "…</button></div></div>"; }).join("") + "</div>" +
+    "<div class='card3'><h3>♥ Galerie pour le client</h3><p class='small'>Une page à envoyer à votre client : il met un cœur sur ses photos préférées et vous renvoie ses choix. Regard Pur les retrouve ensuite dans le filtre « ♥ Choisies par le client ».</p><div style='display:flex;gap:8px;flex-wrap:wrap'><button data-c='gal'>♥ Créer la galerie…</button><button data-c='galIn' data-tip='Collez le message du client, ou choisissez le fichier qu’il vous a envoyé'>Importer les choix du client…</button></div></div>" +
+    "<div class='card3' id='supMine'></div>" +
+    "<p class='credit'>Développé par JM.DARGERE avec Claude Code · <a href='https://www.instagram.com/jean_michel_dargere/' target='_blank' rel='noopener'>Instagram @jean_michel_dargere</a></p></div>";
+  supRenderMine();
+}
+function supDialog(kind) {
+  if (!N || !S.photos.length) { toast("Ouvrez d'abord un dossier de photos."); return; }
+  var K = SUPK[kind], d = SUP[kind] || {}, c = function (w) { return galPick(w).length; }, cl = ($("tClient").value || "").trim(), nm = cl || (S.dir || "").split(/[\\\/]/).pop() || "Mes photos";
+  function sel(id, opts, cur) { return "<select id='" + id + "'>" + opts.map(function (o) { return "<option value='" + o[0] + "'" + (String(cur) === String(o[0]) ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select>"; }
+  function txt(id, v, ph) { return "<input type='text' id='" + id + "' value='" + esc(v || "").replace(/'/g, "&#39;") + "'" + (ph ? " placeholder='" + esc(ph).replace(/'/g, "&#39;") + "'" : "") + ">"; }
+  function ck(id, on, label) { return "<label class='opt'><input type='checkbox' id='" + id + "'" + (on ? " checked" : "") + "><div>" + label + "</div></label>"; }
+  var rows = "<span>Photos</span>" + sel("sW", [["P", "Les gardées (" + c("P") + ")"], ["PT", "Tout sauf les rejetées (" + c("PT") + ")"], ["S", "Avec 3 étoiles ou plus (" + c("S") + ")"], ["view", "Les photos affichées (" + c("view") + ")"]].concat(S.sel.size ? [["sel", "La sélection (" + c("sel") + ")"]] : []), d.w || "P") +
+    "<span>Titre</span>" + txt("sT", d.title || nm), checks = "", more = "";
+  if (kind === "book") {
+    rows += "<span>Sous-titre</span>" + txt("sSub", d.sub, "ex. Le ciel est à l'intérieur") + "<span>Auteur</span>" + txt("sAu", d.au, "écrit sur la page de titre") +
+      "<span>Chapitres</span>" + sel("sCh", [["none", "Aucun"], ["dir", "Un chapitre par dossier"], ["month", "Un chapitre par mois"]], d.ch || "none") +
+      "<span>Légendes</span>" + sel("sCap", [["both", "Lieu, puis date"], ["place", "Lieu seulement"], ["date", "Date seulement"], ["none", "Aucune"]], d.cap || "both") +
+      "<span>Qualité</span>" + sel("sDpi", [["300", "Impression (300 dpi, pour l'imprimeur)"], ["150", "Aperçu léger (150 dpi)"]], d.dpi || "300") +
+      "<span>Filigrane</span>" + txt("sWm", d.wm, "vide = aucun (conseillé pour imprimer)") +
+      "<span>Préface</span><textarea id='sPre' rows='4' placeholder='Tapez ou collez votre texte : il se répartit tout seul sur les pages nécessaires (laisser vide : pas de préface)'>" + esc(d.pre || "") + "</textarea>";
+    checks = ck("sTP", d.tp !== false, "Ajouter une <b>page de titre</b> au début") + ck("sDP", d.dp !== false, "Les photos nommées <b>DP1, DP2…</b> sont des <b>doubles pages</b> (à cheval sur 2 pages)");
+    more = "<p class='small'>Les portraits se placent par deux sur une page, bord à bord. Les autres photos ont une petite marge blanche de sécurité. Le PDF est en pages simples (comme l'attendent les imprimeurs), avec un nombre de pages pair, sans fond perdu.</p>";
+  } else if (kind === "pdf") {
+    rows += "<span>Fond</span>" + sel("sBg", [["#ffffff", "Blanc"], ["#000000", "Noir"], ["#222222", "Gris foncé"]], d.bg || "#ffffff") +
+      "<span>Qualité</span>" + sel("sDpi", [["150", "Pour montrer ou envoyer (150 dpi, léger)"], ["300", "Pour imprimer (300 dpi, lourd)"]], d.dpi || "150") +
+      "<span>Filigrane</span>" + txt("sWm", d.wm, "ex. © Votre nom (vide = aucun) : protège les photos");
+    checks = ck("sCapOn", d.capOn !== false, "Une <b>légende</b> sous chaque photo (lieu, puis date)") + ck("sCt", !!d.ct, "Ajouter une <b>planche contact</b> numérotée au début");
+  } else if (kind === "web") {
+    rows += "<span>Sous-titre</span><textarea id='sSub' rows='2' placeholder='Un petit texte sous le titre (facultatif)'>" + esc(d.sub || "") + "</textarea>" +
+      "<span>Taille des photos</span>" + sel("sSz", [["1600", "Légère (1600 px)"], ["2048", "Normale (2048 px)"], ["2560", "Grande (2560 px)"]], d.sz || "2048") +
+      "<span>Filigrane</span>" + txt("sWm", d.wm, "ex. © Votre nom (vide = aucun)") +
+      "<span>Légendes</span>" + sel("sCap", [["both", "Lieu, puis date"], ["place", "Lieu seulement"], ["date", "Date seulement"], ["none", "Aucune"]], d.cap || "both") +
+      "<span>Langue</span>" + sel("sLg", [["fr", "Français"], ["en", "English"]], d.lg || "fr");
+    checks = ck("sDl", !!d.dl, "Le visiteur peut <b>télécharger</b> les photos");
+  } else if (kind === "vid") {
+    rows += "<span>Sous-titre</span>" + txt("sSub", d.sub, "facultatif") +
+      "<span>Durée par photo</span>" + sel("sSec", [["3", "3 secondes"], ["4", "4 secondes"], ["6", "6 secondes"], ["8", "8 secondes"]], d.sec || "4") +
+      "<span>Qualité</span>" + sel("sH", [["1080", "Full HD 1080p"], ["720", "HD 720p (plus léger)"]], d.h || "1080") +
+      "<span>Musique</span><input type='file' id='sMus' accept='audio/*'>" +
+      "<span>Légendes</span>" + sel("sCap", [["both", "Lieu, puis date"], ["place", "Lieu seulement"], ["date", "Date seulement"], ["none", "Aucune"]], d.cap || "both");
+    checks = ck("sZm", d.zm !== false, "<b>Mouvement doux</b> sur chaque photo (léger zoom)") + ck("sTc", d.tc !== false, "Ajouter une <b>image de titre</b> au début");
+    more = "<p class='small' id='sEst'></p><p class='small'>La vidéo s'enregistre en <b>temps réel</b> : laissez la fenêtre de Regard Pur ouverte et ne mettez pas l'ordinateur en veille. Les photos sont d'abord préparées (barre en bas), puis la vidéo est enregistrée.</p>";
+  }
+  dialog("<h3>" + K.em + " " + K.name + "</h3><p class='small'>" + K.txt + "</p><div style='display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center;margin:10px 0'>" + rows + "</div>" + checks + more +
+    "<div class='row'><button data-c='cancel'>Annuler</button><button class='pri' data-c='go'>Créer</button></div>",
+    function (k) {
+      if (k !== "go") return;
+      var w = $("sW").value, list = galPick(w), g = function (id) { var e = $(id); return e ? e.value : ""; }, on = function (id) { var e = $(id); return !!(e && e.checked); };
+      if (!list.length) { toast("Aucune photo à mettre dans ce support."); return keepOpen(); }
+      var o = {w: w, title: ($("sT").value || "").trim() || nm};
+      if (kind === "book") Object.assign(o, {sub: g("sSub").trim(), au: g("sAu").trim(), ch: g("sCh"), cap: g("sCap"), dpi: +g("sDpi"), wm: g("sWm").trim(), pre: g("sPre"), tp: on("sTP"), dp: on("sDP")});
+      if (kind === "pdf") Object.assign(o, {bg: g("sBg"), dpi: +g("sDpi"), wm: g("sWm").trim(), capOn: on("sCapOn"), ct: on("sCt")});
+      if (kind === "web") Object.assign(o, {sub: g("sSub").trim(), sz: g("sSz"), wm: g("sWm").trim(), cap: g("sCap"), lg: g("sLg"), dl: on("sDl")});
+      if (kind === "vid") Object.assign(o, {sub: g("sSub").trim(), sec: +g("sSec"), h: +g("sH"), cap: g("sCap"), zm: on("sZm"), tc: on("sTc"), music: $("sMus").files && $("sMus").files[0] || null});
+      var keep = Object.assign({}, o); delete keep.music; SUP[kind] = keep; supSave();
+      closeDialog(); doSupport(kind, o, list);
+    });
+  if (kind === "vid") {
+    var est = function () { var n = galPick($("sW").value).length, sec = +$("sSec").value, tot = (n + ($("sTc").checked ? 1 : 0)) * sec; $("sEst").innerHTML = "Durée de la vidéo : environ <b>" + dureeTxt(tot) + "</b> (" + n + " photos)."; };
+    $("sW").onchange = est; $("sSec").onchange = est; $("sTc").onchange = est; est();
+  }
+}
+var SUPADV = {
+  book: "Envoyez ce PDF à l'imprimeur de votre choix. Pages A4 paysage 29,7 × 21 cm, 300 dpi, pages simples, sans fond perdu. Regardez-le en entier avant d'imprimer.",
+  pdf: "Joignez-le à un e-mail s'il est léger (moins de 20 Mo), sinon envoyez-le par WeTransfer, Google Drive, Dropbox…",
+  web: "Un seul fichier : envoyez-le tel quel, ou mettez-le sur votre site. Il s'ouvre d'un double-clic dans un navigateur, sur ordinateur et sur téléphone.",
+  vid: "Le fichier se lit partout (lecteur de Windows, téléphone, YouTube). Pour l'envoyer, utilisez WeTransfer ou Google Drive."
+};
+function supTxt(label, ph, nph) {
+  var el = (Date.now() - S.t0) / 1000, f = doneN / Math.max(1, totalN), rest = f > 0.03 ? Math.round(el * (1 - f) / f) : -1;
+  $("progTxt").textContent = (nph > 1 ? "Phase " + ph + "/" + nph + " · " : "") + label + " · " + Math.round(f * 100) + " %" + (rest >= 0 ? " · reste " + (rest >= 60 ? Math.round(rest / 60) + " min" : rest + " s") : "") + " · écoulé " + dureeTxt(el);
+}
+async function doSupport(kind, o, list) {
+  var K = SUPK[kind], dir = join(S.dir, "Supports"), safe = o.title.replace(/[\\\/:*?"<>|]+/g, "_").trim() || K.name, t0 = Date.now(), res = null, ext = kind === "web" ? "html" : kind === "vid" ? "mp4" : "pdf", file = join(dir, K.name + " " + safe + "." + ext), nPh = list.length, extra = "";
+  if (kind === "book" && o.ch === "dir") list = list.slice().sort(function (a, b) { var x = dirOf(a), y = dirOf(b); return x < y ? -1 : x > y ? 1 : when(a) - when(b); });
+  S.analysing = true; totalN = kind === "vid" ? 1000 : list.length; doneN = 0; S.t0 = Date.now(); S.jobOp = "Support · " + K.name; S.jobPh = "préparation"; S.exporting = true; S.stopExp = false; prog();
+  var stopped = function () { return !!S.stopExp; };
+  function step(i, n, what) { doneN = i; S.jobPh = what + " · " + (list[i] ? list[i].name : ""); prog(); supTxt(K.name + " " + (i + 1) + " / " + n, 1, 1); }
+  var base = {n: list.length, getBitmap: function (i) { return supBitmap(list[i]); }, cap: function (i) { return capOf(list[i], o.cap || "both"); }, stopped: stopped};
+  var blob = null;
+  try {
+    if (kind === "pdf") {
+      res = await RPALB.makePdf(Object.assign(base, {dpi: o.dpi, bg: o.bg, wm: o.wm, title: o.title, caps: o.capOn, contact: o.ct, cap: function (i) { return capOf(list[i], "both"); }, onStep: function (i, n) { step(i, n, "page du PDF"); }}));
+      blob = res.blob; extra = res.pages + " pages";
+    } else if (kind === "book") {
+      res = await RPALB.makeBook(Object.assign(base, {dpi: o.dpi, wm: o.wm, title: o.title, sub: o.sub, author: o.au, titlePage: o.tp, preface: o.pre, caps: o.cap !== "none",
+        isDP: function (i) { return !!o.dp && /^dp\d*/i.test(list[i].name || ""); },
+        group: o.ch === "dir" ? function (i) { return dirOf(list[i]) || "Photos"; } : o.ch === "month" ? function (i) { var t = when(list[i]); if (!t) return "Sans date"; var s = new Date(t).toLocaleDateString("fr-FR", {month: "long", year: "numeric"}); return s.charAt(0).toUpperCase() + s.slice(1); } : null,
+        onStep: function (i, n) { step(i, n, "page du book"); }}));
+      blob = res.blob; extra = res.pages + " pages";
+    } else if (kind === "vid") {
+      res = await RPALB.makeVideo(Object.assign(base, {seconds: o.sec, trans: 1, h: o.h, zoom: o.zm, caps: o.cap !== "none", titleCard: o.tc, title: o.title, sub: o.sub, music: o.music,
+        onPrep: function (i, n) { doneN = Math.round(i / n * 300); S.jobPh = "préparation de la vidéo · " + (list[i] ? list[i].name : ""); prog(); supTxt("Préparation des photos " + (i + 1) + " / " + n, 1, 2); },
+        onRec: function (f, t, tot) { doneN = 300 + Math.round(f * 700); S.jobPh = "enregistrement en temps réel — laissez la fenêtre ouverte"; prog(); supTxt("Enregistrement de la vidéo " + dureeTxt(t) + " / " + dureeTxt(tot), 2, 2); }}));
+      blob = res.blob; ext = res.ext; file = join(dir, K.name + " " + safe + "." + ext); extra = dureeTxt(res.seconds);
+    } else if (kind === "web") {
+      var items = [], err = 0, max = +o.sz || 2048;
+      for (var i = 0; i < list.length && !stopped(); i++) {
+        step(i, list.length, "page web");
+        try { var jpg = await developOne(list[i], devStyle(list[i]) || {rotOnly: true, rot: 0, q: 92}), im = await galImage(jpg, max, o.wm); items.push({name: list[i].name.replace(/\.[^.]+$/, "") + ".jpg", w: im.w, h: im.h, th: im.th, big: im.big, cap: capOf(list[i], o.cap)}); } catch (e) { err++; }
+        doneN = i + 1; prog();
+      }
+      if (!items.length) throw new Error("aucune photo n'a pu être préparée");
+      blob = new Blob([RPALB.buildWeb({title: o.title, sub: o.sub, items: items, allowDl: o.dl, lang: o.lg, credit: o.lg === "en" ? "Page made with Regard Pur" : "Page créée avec Regard Pur"})], {type: "text/html"});
+      nPh = items.length; extra = err ? err + " photo(s) non ajoutée(s)" : "";
+    }
+    await N.writeBin(file, new Uint8Array(await blob.arrayBuffer()));
+  } catch (e) {
+    S.analysing = false; S.exporting = false; prog();
+    dialog("<h3>" + K.em + " " + K.name + "</h3><p>Impossible de terminer : <span style='color:var(--rej)'>" + esc(e && e.message || e) + "</span></p><div class='row'><button class='pri' data-c='ok'>OK</button></div>"); return;
+  }
+  var stoppedEarly = S.stopExp, mb = Math.max(0.1, Math.round(blob.size / 1048576 * 10) / 10), name = file.split(/[\\\/]/).pop();
+  S.analysing = false; S.exporting = false; S.stopExp = false; doneN = totalN; prog();
+  await supAdd({kind: kind, name: name, file: file, n: nPh, mb: mb, date: Date.now()});
+  if (S.tab === "supports") supRenderMine();
+  beep(); try { window.focus(); } catch (e) {}
+  dialog("<div class='dlgDone'>✔ TERMINÉ</div><h3>" + K.em + " " + K.name + " « " + esc(o.title) + " »</h3><p><b>" + nPh + " photo(s)</b>" + (extra ? " · " + esc(extra) : "") + " · " + String(mb).replace(".", ",") + " Mo · en " + dureeTxt((Date.now() - t0) / 1000) + "<br>Dans le dossier <b>Supports</b> : <b>" + esc(name) + "</b>" + (stoppedEarly ? "<br><span style='color:var(--rej)'>Arrêté avant la fin : seules les photos déjà prêtes y sont.</span>" : "") + "</p>" +
+    "<p class='small'>" + SUPADV[kind] + (kind === "vid" && ext === "webm" ? " (Format WebM : lisible dans Chrome, VLC et la plupart des lecteurs.)" : "") + "</p>" +
+    "<div class='row'><button data-c='see'>👁 Voir</button><button data-c='show'>📂 Montrer le fichier</button><button class='pri' data-c='ok'>OK</button></div>",
+    function (c) { if (c === "see") N.openPath(file); if (c === "show") N.showItem(file); });
+}
+
+$("supportsPage").addEventListener("click",function(e){var s=e.target.closest("[data-s]");if(s)return supDialog(s.dataset.s);
+  if(e.target.closest("[data-c=gal]"))return openGallery();if(e.target.closest("[data-c=galIn]"))return openChoices();
+  var o=e.target.closest("[data-o]");if(o){var x=SUPL[+o.dataset.i];if(!x)return;if(o.dataset.o==="see")N.openPath(x.file);else if(o.dataset.o==="show")N.showItem(x.file);else{N.writeClipboard?N.writeClipboard(x.file):(navigator.clipboard&&navigator.clipboard.writeText(x.file));toast("Emplacement copié.");}}});
 /* ---------------- boutons ---------------- */
 $("bOpen").onclick = openFolder; $("bOpen2").onclick = openFolder; $("bImport2").onclick = openImport;
 $("bAuto").onclick = function () { if (S.analysing) { toast("Attendez la fin de l'analyse…"); return; } autoCull(); };

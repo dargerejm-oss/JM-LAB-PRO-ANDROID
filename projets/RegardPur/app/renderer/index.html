@@ -13,6 +13,7 @@
     <symbol id="i-card" viewBox="0 0 24 24"><path d="M7 3h8l4 4v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M9 7v3M12 7v3M15 7v3"/></symbol>
     <symbol id="i-magic" viewBox="0 0 24 24"><path d="M4 20 16 8l2 2L6 22z"/><path d="M15 4v3M13.5 5.5h3M20 9v3M18.5 10.5h3M9 3v2M8 4h2"/></symbol>
     <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="5" width="7" height="14" rx="1.5"/><rect x="14" y="5" width="7" height="14" rx="1.5"/></symbol>
+    <symbol id="i-sup" viewBox="0 0 24 24"><path d="M4 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4z"/><path d="M20 5h-7"/><path d="M20 5v13h-5"/></symbol>
     <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></symbol>
     <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
     <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></symbol>
@@ -38,6 +39,7 @@
     <button data-t="trier" class="on"><i>1</i><svg class="ic"><use href="#i-grid"/></svg>Trier</button>
     <button data-t="retoucher"><i>2</i><svg class="ic"><use href="#i-brush"/></svg>Édition</button>
     <button data-t="exporter"><i>3</i><svg class="ic"><use href="#i-export"/></svg>Exporter</button>
+    <button data-t="supports" class="tSup"><i>4</i><svg class="ic"><use href="#i-sup"/></svg>Supports</button>
   </nav>
   <div class="grow"></div>
   <div id="prog"><div id="progBar"></div><span id="progTxt"></span></div>
@@ -70,6 +72,9 @@
     <button id="ePaste" data-tip="Colle les réglages copiés (bouton Copier du panneau) sur les photos choisies à gauche">Coller les réglages</button>
     <div class="grow"></div>
     <span id="eCount" class="hint"></span>
+  </div>
+  <div class="subT" data-for="supports">
+    <span class="hint">Pour <b>partager, envoyer, imprimer ou projeter</b> : Book, PDF, Page web, Diaporama vidéo. Ce n'est pas du rangement de photos : c'est un fichier fini.</span>
   </div>
   <div class="subT" data-for="exporter">
     <span class="hint">Dernière étape : choisissez <b>quelles photos</b>, <b>où</b>, et si elles doivent être <b>retouchées</b>.</span>
@@ -114,9 +119,11 @@
       Ensuite : <b>Tri automatique</b>, ou triez vous-même avec <b>P</b> (garder), <b>X</b> (rejeter) et <b>1 à 5</b> (étoiles).</p>
       <button class="pri big" id="bOpen2"><svg class="ic"><use href="#i-folder"/></svg>Ouvrir un dossier</button> <button class="big" id="bImport2"><svg class="ic"><use href="#i-card"/></svg>Importer une carte SD</button>
       <p class="small">JPEG, HEIC (iPhone), PNG, TIFF et RAW (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG…). Rien n'est modifié dans vos photos.</p>
+      <p class="credit">Développé par JM.DARGERE avec Claude Code · <a href="https://www.instagram.com/jean_michel_dargere/" target="_blank" rel="noopener">Instagram @jean_michel_dargere</a></p>
     </div>
     <div id="grid" tabindex="0"></div>
     <div id="exportPage"></div>
+    <div id="supportsPage"></div>
   </section>
 
   <aside id="panel">
@@ -249,6 +256,7 @@
 <script src="vendor/exifr.js"></script>
 <script src="vendor/faceapi/face-api.js"></script>
 <script src="galerie.js"></script>
+<script src="albums.js"></script>
 <script src="app.js"></script>
 <script src="rplang.js"></script>
 </body>

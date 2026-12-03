@@ -37,9 +37,10 @@ function createWindow() {
   win = new BrowserWindow({
     width: 1500, height: 950, minWidth: 700, minHeight: 460, backgroundColor: '#0d0f12', title: 'Regard Pur',
     icon: path.join(__dirname, 'renderer', 'icon.png'),
-    webPreferences: {preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false}
+    webPreferences: {preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false, backgroundThrottling: false}
   });
   Menu.setApplicationMenu(null);
+  win.webContents.setWindowOpenHandler(({url}) => { if (/^https:\/\/www\.instagram\.com\//.test(url)) shell.openExternal(url); return {action: 'deny'}; });
   win.maximize();
   if (essai === 0) { win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(PAGE_ESSAI_FINI)); return; }
   if (essai !== null) {

@@ -39,9 +39,11 @@ th { background: #f4f1ea; font-size: 8.8pt; }
 .cover .who { font-size: 10pt; color: #aaa; }
 .cover .ver { position: absolute; bottom: 10mm; font-size: 9pt; color: #777; }
 .toc { list-style: none; padding: 0; margin: 4mm 0 0; }
-.toc li { display: flex; gap: 3mm; padding: 0.9mm 0; border-bottom: 0.3mm dotted #ccc; font-size: 9.6pt; }
+.toc li { display: flex; gap: 3mm; padding: 0.6mm 0; border-bottom: 0.3mm dotted #ccc; font-size: 9.6pt; }
 .toc li span:first-child { width: 7mm; color: #C9A24A; font-weight: 800; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5mm 5mm; }
+.credit { font-size: 8pt; color: #9a8f78; margin-top: 3mm; } .credit a { color: #7a5a14; text-decoration: underline; } .cover .credit { position: absolute; bottom: 20mm; color: #b9ae96; font-size: 8.6pt; } .cover .credit a { color: #D2AD59; }
+.sup4 .row .txt { font-size: 9.6pt; } .cb { display:inline-block; color:#fff; border-radius:1.2mm; padding:0 1.6mm; font-weight:800; font-size:8.4pt; } .cb.bk{background:#7a4b1e} .cb.pd{background:#b3342d} .cb.wb{background:#1f7a55} .cb.vd{background:#5a3fa0}
 </style>
 </head>
 <body>
@@ -50,7 +52,8 @@ th { background: #f4f1ea; font-size: 8.8pt; }
   <h1>REGARD PUR</h1>
   <div class="sub">User guide</div>
   <div class="who">Sort · Edit · Export your photos<br>on your PC, without internet<br>by JM.Dargère</div>
-  <div class="ver">Version 3.9.4 • November 2026</div>
+  <div class="credit">Developed by JM.DARGERE with Claude Code · <a href="https://www.instagram.com/jean_michel_dargere/">Instagram @jean_michel_dargere</a></div>
+  <div class="ver">Version 3.11.0 • November 2026</div>
 </section>
 <section class="page">
   <h1>Contents</h1>
@@ -66,14 +69,16 @@ th { background: #f4f1ea; font-size: 8.8pt; }
     <li><span>9</span><span>AI enhancement (deblur, restore, enlarge, denoise, faces)</span></li>
     <li><span>10</span><span>Portrait, healing, RAW, rotation, recycle bin, prints</span></li>
     <li><span>11</span><span>Export</span></li>
-    <li><span>12</span><span>Keyboard shortcuts</span></li>
-    <li><span>13</span><span>FAQ, language, privacy</span></li>
+    <li><span>12</span><span>④ Outputs: Book, PDF, web page, video slideshow</span></li>
+    <li><span>13</span><span>Keyboard shortcuts</span></li>
+    <li><span>14</span><span>FAQ, language, privacy</span></li>
   </ul>
-  <h3>In three steps</h3>
+  <h3>In four steps</h3>
   <ol>
     <li><b>① Sort</b>: open a folder; Regard Pur analyses each photo and suggests keeping the best ones.</li>
     <li><b>② Edit</b>: fix defects in one click, or fine-tune (like JM LAB PRO).</li>
-    <li><b>③ Export</b>: copy the kept photos, edited if you wish.</li>
+    <li><b>③ Export</b>: copy or file the kept photos into folders, edited if you wish.</li>
+    <li><b>④ Outputs</b>: make a finished file: Book to print, PDF, web page or video slideshow.</li>
   </ol>
   <div class="tip">Your <b>originals are never modified</b>. Everything happens on your PC, without internet (except the « GPS places » option, which you start yourself).</div>
 <div class="foot"><span>Regard Pur – User guide</span><span>2</span></div>
@@ -84,7 +89,7 @@ th { background: #f4f1ea; font-size: 8.8pt; }
   <ul><li><b>RegardPur.zip</b>: unzip, then double-click <b>RegardPur.exe</b> (nothing to install).</li><li><b>RegardPur_Installation.exe</b>: installs the software with a desktop shortcut.</li></ul>
   <h3>If Windows blocks the file</h3><p>Regard Pur is not sold by Microsoft: Windows may show a warning.</p>
   <ul><li>In <b>Edge</b>: arrow <b>˅</b> next to « Delete » → <b>Keep anyway</b>.</li><li>Blue window « Windows protected your PC »: <b>More info</b> → <b>Run anyway</b>.</li><li>Or: right-click the file → <b>Properties</b> → tick <b>Unblock</b>.</li></ul>
-  <h3>First launch</h3><p>A short 5-screen guide presents the three steps. See it again anytime with the <span class="k">?</span> button at the top right, then <b>See the guide again</b>.</p>
+  <h3>First launch</h3><p>A short 5-screen guide presents the four steps. See it again anytime with the <span class="k">?</span> button at the top right, then <b>See the guide again</b>.</p>
   <h3>Simple or Expert mode</h3><p>Top right: <b>Simple</b> shows the essentials, <b>Expert</b> all the fine settings. The <span class="k">?</span> bubbles explain each setting on hover.</p>
   <div class="tip">The artificial intelligence (deblur, denoise, faces…) is included in the program: that is why it is rather large (about 600 MB). It uses the PC's graphics card when possible.</div>
 <div class="foot"><span>Regard Pur – User guide</span><span>3</span></div>
@@ -187,28 +192,52 @@ th { background: #f4f1ea; font-size: 8.8pt; }
   <p><b>Folder</b>: a name (subfolder of the photos folder) or “📂 Browse…” to choose or create a folder anywhere.</p>
   <p><b>Work bar</b> (bottom of the screen, for analysis, AI, export…): hourglass whose sand goes from red to green, current phase written on the bar, percentage, elapsed and remaining time; <b>■ Stop</b> button (what is done is kept).</p>
   <p><b>Compare corrected photos with their originals</b>: finds the original of each corrected photo (even renamed) and shows them side by side; ← → arrows for the next one.</p>
-  <div class="tip">Nothing is erased. A summary is shown at the end, with the estimated time saved.</div>
+  <div class="tip">Book, PDF, web page, slideshow: see ④ Outputs (next section). Nothing is erased. A summary is shown at the end, with the estimated time saved.</div>
 <div class="foot"><span>Regard Pur – User guide</span><span>13</span></div>
 </section>
+<section class="page sup4">
+  <h2><span class="n">12</span>④ Outputs: Book, PDF, web page, slideshow</h2>
+  <p>An <b>output</b> is a <b>finished file</b> to share, send, print or project. You make it in the <b>④ Outputs</b> tab (light, so it is not confused with the dark screens). It is stored apart, in the <b>Supports</b> folder, and never mixes with your photos: <b>③ Export</b> is only for copying or filing photos into folders.</p>
+  <img class="wide" src="c13.jpg" alt="" style="width:78%;margin:1mm auto 2mm">
+  <ul>
+    <li><span class="cb bk">Book</span> for the <b>printer</b>: A4 landscape, 300 dpi, title page, preface, chapters (by folder or by month), captions place then date. Photos named <b>DP1, DP2…</b> become double-page spreads; portraits go in pairs.</li>
+    <li><span class="cb pd">PDF</span> for <b>sharing</b>: light, one photo per page, captions, contact sheet, watermark.</li>
+    <li><span class="cb wb">Web page</span>: a single file with the photos, grid, large view, slideshow, full screen; opens on computer and phone.</li>
+    <li><span class="cb vd">Video slideshow</span> for <b>projection</b>: cross-fade, gentle motion, captions, music of your choice; MP4.</li>
+  </ul>
+  <div class="foot"><span>Regard Pur – User guide</span><span>14</span></div>
+</section>
+<section class="page sup4">
+  <h2><span class="n">12</span>④ Outputs (continued)</h2>
+  <p><b>The photos</b> are those you choose (kept, all except rejected, 3 stars and up, displayed, selection), <b>as seen in ② Edit</b>.</p>
+  <img class="wide" src="c14.jpg" alt="" style="width:62%;margin:1mm auto 2mm">
+  <p><b>While it runs</b>: hourglass and big bar at the bottom, with the current <b>phase</b> (the slideshow has 2 phases: preparation, then recording), the percentage, <b>elapsed and remaining time</b>, and the <b>■ Stop</b> button. At the end: a big green <b>✔ DONE</b> banner, a sound, and <b>View</b> / <b>Show the file</b> buttons.</p>
+  <p><b>My outputs</b> (bottom of the page): the list of what you made, with <b>View</b>, <b>Show</b> and <b>Copy the path</b> to send it.</p>
+  <p><b>♥ Client gallery</b> is here too: the page where your client puts a heart on favourites; <b>Import the client's choices</b> finds them in the “♥ Chosen by the client” filter.</p>
+  <div class="tip">The video is recorded in real time: keep the window open and do not let the computer sleep.</div>
+<div class="credit">Developed by JM.DARGERE with Claude Code · <a href="https://www.instagram.com/jean_michel_dargere/">Instagram @jean_michel_dargere</a></div>
+<div class="foot"><span>Regard Pur – User guide</span><span>15</span></div>
+</section>
 <section class="page">
-  <h2><span class="n">12</span>Keyboard shortcuts</h2>
+  <h2><span class="n">13</span>Keyboard shortcuts</h2>
   <table><tr><th>Key</th><th>Action</th></tr>
   <tr><td>P / X / U</td><td>Keep / Reject / Cancel the choice</td></tr><tr><td>1 … 5</td><td>Stars (same number = remove)</td></tr>
   <tr><td>← → ↑ ↓</td><td>Previous / next photo, row above / below</td></tr><tr><td>Enter / Esc</td><td>Full view / back to the grid</td></tr>
   <tr><td>Z / F</td><td>100 % zoom / show faces and sharp area</td></tr><tr><td>C / Space / G</td><td>Compare / open the series / group series</td></tr>
   <tr><td>B (or long press)</td><td>Before / After: whole original photo</td></tr><tr><td>[ ]</td><td>Rotate left / right</td></tr><tr><td>Del</td><td>Move to the Recycle Bin</td></tr>
   <tr><td>S / Shift+S</td><td>Quick copy / change folder</td></tr><tr><td>Ctrl + click / Shift + click</td><td>Select several photos / a range</td></tr><tr><td>Ctrl + A / Ctrl + Z</td><td>Select all / undo</td></tr><tr><td>Ctrl + / Ctrl − / Ctrl 0</td><td>Enlarge / reduce / reset the display size (small screen)</td></tr></table>
-<div class="foot"><span>Regard Pur – User guide</span><span>14</span></div>
+<div class="foot"><span>Regard Pur – User guide</span><span>16</span></div>
 </section>
 <section class="page">
-  <h2><span class="n">13</span>Frequently asked questions</h2>
+  <h2><span class="n">14</span>Frequently asked questions</h2>
   <h3>Are my originals modified?</h3><p>Never. Edits are done at export, in new files.</p>
   <h3>A sharp photo is judged blurry (or the reverse)</h3><p>Use <b>Disagree</b>: Regard Pur tunes itself to your eye for the whole folder.</p>
   <h3>The AI is slow</h3><p>Without a graphics card, deblurring a large photo can take several minutes. Small photos and « Restore » are fast.</p>
   <h3>How do I reuse my Lightroom or DxO style?</h3><p>Expert options → <b>Learn my style</b> → choose an edited folder (.xmp, exported JPEGs, .dop). « My style » appears in Edit.</p>
   <h3>Language</h3><p>French or English according to Windows; <b>English / Français</b> button in the <span class="k">?</span> help.</p>
   <h3>Privacy</h3><p>No photo leaves your PC. Only the <b>GPS places</b> option, started by you, sends rounded coordinates (about 1 km) to OpenStreetMap.</p>
-<div class="foot"><span>Regard Pur – User guide</span><span>15</span></div>
+<div class="credit">Developed by JM.DARGERE with Claude Code · <a href="https://www.instagram.com/jean_michel_dargere/">Instagram @jean_michel_dargere</a></div>
+<div class="foot"><span>Regard Pur – User guide</span><span>17</span></div>
 </section>
 </body>
 </html>
