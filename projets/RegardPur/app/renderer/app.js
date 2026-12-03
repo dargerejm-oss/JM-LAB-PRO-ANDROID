@@ -22,7 +22,7 @@ function strHash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h
 function ham(a, b) { if (!a || !b) return 64; var d = 0; for (var i = 0; i < a.length; i++) { var x = parseInt(a[i], 16) ^ parseInt(b[i], 16); while (x) { d += x & 1; x >>= 1; } } return d; }
 function colDist(a, b) { if (!a || !b) return 999; var s = 0; for (var i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; }
 function when(p) { return p.a && p.a.exif && p.a.exif.date ? p.a.exif.date : p.mtime || 0; }
-function fmtDate(t) { if (!t) return ""; var d = new Date(t); return d.toLocaleDateString("fr-FR") + " " + d.toLocaleTimeString("fr-FR"); }
+function fmtDate(t) { if (!t) return ""; var d = new Date(t); return d.toLocaleDateString((window.__rpLang === "en" ? "en-GB" : "fr-FR")) + " " + d.toLocaleTimeString((window.__rpLang === "en" ? "en-GB" : "fr-FR")); }
 
 /* plus grande image JPEG cachee dans un RAW (version navigateur ; sur PC c'est fait par la partie Windows) */
 function rawPreview(buf) {
@@ -720,7 +720,7 @@ function drawSessions() {
   if (!SESS.length) { el.innerHTML = '<div class="note">Aucune photo datée (EXIF) : pas de séance à afficher.</div>'; return; }
   var hm = function (t) { var d = new Date(t); return ("0" + d.getHours()).slice(-2) + "h" + ("0" + d.getMinutes()).slice(-2); };
   el.innerHTML = SESS.map(function (o, i) { var d = new Date(o.start);
-    return '<div class="flt' + (S.filter === "sess:" + i ? " on" : "") + '" data-f="sess:' + i + '"><span>' + d.toLocaleDateString("fr-FR") + " " + hm(o.start) + "–" + hm(o.end) + "<small>" + o.kind + (o.posed ? " · " + o.posed + " avec personnes" : "") + "</small></span><span>" + o.ids.length + "</span></div>"; }).join("");
+    return '<div class="flt' + (S.filter === "sess:" + i ? " on" : "") + '" data-f="sess:' + i + '"><span>' + d.toLocaleDateString((window.__rpLang === "en" ? "en-GB" : "fr-FR")) + " " + hm(o.start) + "–" + hm(o.end) + "<small>" + o.kind + (o.posed ? " · " + o.posed + " avec personnes" : "") + "</small></span><span>" + o.ids.length + "</span></div>"; }).join("");
 }
 $("sessGap").value = SGAP; $("sessGapV").textContent = SGAP + " min";
 $("sessGap").addEventListener("input", function () { SGAP = +this.value; $("sessGapV").textContent = SGAP + " min"; try { localStorage.setItem("rp_sgap", SGAP); } catch (e) {} buildSessions(); drawSessions(); });
@@ -2409,10 +2409,11 @@ function stats() {
 
 /* ---------------- guide du premier lancement ---------------- */
 var GUIDE = [
-  ["Bienvenue dans Regard Pur", "Regard Pur trie vos photos pour vous : il repère les <b>floues</b>, les <b>bougées</b>, les <b>yeux fermés</b>, les <b>expositions ratées</b> et regroupe les <b>rafales</b>. Tout se passe sur votre PC, sans internet.<br><br>Le travail se fait en <b>3 étapes</b>, en haut de l'écran : <b>① Trier · ② Édition · ③ Exporter</b>."],
+  ["Bienvenue dans Regard Pur", "Regard Pur trie vos photos pour vous : il repère les <b>floues</b>, les <b>bougées</b>, les <b>yeux fermés</b>, les <b>expositions ratées</b> et regroupe les <b>rafales</b>. Tout se passe sur votre PC, sans internet.<br><br>Le travail se fait en <b>4 étapes</b>, en haut de l'écran : <b>① Trier · ② Édition · ③ Exporter · ④ Supports</b>."],
   ["① Trier", "<b>Ouvrir un dossier</b>, ou <b>Importer une carte</b> SD. L'analyse démarre toute seule.<br><b>Tri automatique</b> garde les meilleures et écarte les ratées, avec la raison écrite. Corrigez avec <b>P</b> (garder), <b>X</b> (rejeter), <b>1 à 5</b> (étoiles) : Regard Pur <b>apprend vos goûts</b>. <b>Entrée</b> : photo en grand."],
   ["② Édition", "Choisissez une photo dans la bande du bas : <b>retouche rapide</b> (exposition, chaleur), <b>correcteur</b> (enlever une tache ou un objet au pinceau) et <b>retouche portrait</b> (peau, yeux, dents…). Appliquez-la à la photo, à la <b>personne</b> ou à toute la <b>série</b>."],
   ["③ Exporter", "Trois choix : <b>quelles photos</b>, <b>où</b>, et si elles doivent être <b>retouchées</b> avec le rendu JM LAB PRO. Les fichiers pour <b>DxO</b> et <b>Lightroom</b> sont écrits aussi. Vos originaux ne sont jamais modifiés."],
+  ["④ Supports", "Pour fabriquer un <b>fichier fini</b> à partager, envoyer, imprimer ou projeter : <b>Book</b> pour l'imprimeur, <b>PDF</b>, <b>page web</b> ou <b>diaporama vidéo</b>. Ils sont rangés à part, dans le dossier <b>Supports</b>, et ne se mélangent pas à vos photos."],
   ["Simple ou Expert", "En haut à droite : le mode <b>Simple</b> montre l'essentiel, le mode <b>Expert</b> tous les réglages fins. Les petits <b>?</b> expliquent chaque réglage au survol, et le bouton d'aide rappelle tous les raccourcis."]
 ];
 function guide(i) {
@@ -2685,6 +2686,7 @@ $("ePaste").onclick = function () {
    Des fichiers FINIS a partager, envoyer, imprimer ou projeter : ce n'est pas du rangement de photos (etape 3).
    Ils vont dans le sous-dossier « Supports » (jamais melanges aux photos), avec un nom clair et la liste « Mes supports ».
    Les photos y sont telles que vues dans Edition (meme developpement que l'export). Le fabricant est dans albums.js. */
+var LGE = function () { return window.__rpLang === "en"; }, LOC = function () { return LGE() ? "en-GB" : "fr-FR"; }, dec = function (x) { return LGE() ? String(x) : String(x).replace(".", ","); }, MOu = function () { return LGE() ? "MB" : "Mo"; };
 var SUP = (function () { try { return JSON.parse(localStorage.getItem("rp_sup")) || {}; } catch (e) { return {}; } })();
 function supSave() { try { localStorage.setItem("rp_sup", JSON.stringify(SUP)); } catch (e) {} }
 var SUPK = {
@@ -2696,7 +2698,7 @@ var SUPK = {
 };
 function capOf(p, mode) {
   var place = p.place ? p.place.replace(/-/g, " · ") : "", t = when(p), date = "";
-  if (t) { try { date = new Date(t).toLocaleDateString("fr-FR", {day: "numeric", month: "long", year: "numeric"}); } catch (e) {} }
+  if (t) { try { date = new Date(t).toLocaleDateString(LOC(), {day: "numeric", month: "long", year: "numeric"}); } catch (e) {} }
   if (mode === "place") return place; if (mode === "date") return date;
   return mode === "none" ? "" : place && date ? place + " — " + date : place || date;
 }
@@ -2718,8 +2720,8 @@ async function supRenderMine() {
   var box = $("supMine"); if (!box) return; SUPL = await supList();
   if (!SUPL.length) { box.innerHTML = "<h3>Mes supports</h3><p class='small'>Rien pour l'instant. Choisissez un support ci-dessus : une fois créé, il apparaît ici, prêt à être ouvert, montré ou envoyé.</p>"; return; }
   box.innerHTML = "<h3>Mes supports</h3><div class='mine'>" + SUPL.map(function (e, i) {
-    var K = SUPK[e.kind] || SUPK.pdf, d = e.date ? new Date(e.date).toLocaleDateString("fr-FR", {day: "numeric", month: "short", year: "numeric"}) : "";
-    return "<div class='mrow'><span class='bd' style='background:" + K.col + "'>" + K.name + "</span><span class='nm'>" + esc(e.name) + "</span><span class='mt'>" + (e.n ? e.n + " photos · " : "") + (e.mb ? String(e.mb).replace(".", ",") + " Mo · " : "") + d + "</span>" +
+    var K = SUPK[e.kind] || SUPK.pdf, d = e.date ? new Date(e.date).toLocaleDateString(LOC(), {day: "numeric", month: "short", year: "numeric"}) : "";
+    return "<div class='mrow'><span class='bd' style='background:" + K.col + "'>" + K.name + "</span><span class='nm'>" + esc(e.name) + "</span><span class='mt'>" + (e.n ? e.n + " photos · " : "") + (e.mb ? dec(e.mb) + " " + MOu() + " · " : "") + d + "</span>" +
       "<button data-o='see' data-i='" + i + "'>👁 Voir</button><button data-o='show' data-i='" + i + "'>📂 Montrer</button><button data-o='path' data-i='" + i + "' data-tip='Copie l’emplacement du fichier pour le coller dans un message'>📋 Copier le chemin</button></div>";
   }).join("") + "</div>";
 }
@@ -2729,7 +2731,7 @@ async function openSupports() {
   if (!S.photos.length) { pg.innerHTML = "<div class='sp'><h2>Supports</h2><p class='lead'>Ouvrez d'abord un dossier de photos (étape 1 : Trier).</p></div>"; return; }
   var nP = S.photos.filter(function (p) { return p.status === "P"; }).length;
   pg.innerHTML = "<div class='sp'><h2>Supports</h2><p class='lead'>Ici, on fabrique des <b>fichiers finis</b> à partager, envoyer, imprimer ou projeter. Ils sont rangés à part, dans le dossier <b>Supports</b>, et ne se mélangent jamais à vos photos. Pour simplement copier ou ranger des photos dans des dossiers, c'est l'étape ③ Exporter.<br>Photos prises : vos <b>gardées</b> (" + nP + "), ou un autre choix à la création.</p>" +
-    "<div class='fmts'>" + ["book", "pdf", "web", "vid"].map(function (k) { var K = SUPK[k]; return "<div class='fmt " + K.cls + "'><div class='band'><span class='em'>" + K.em + "</span><b>" + K.name + "</b><span class='tag'>" + K.tag + "</span></div><div class='body'><p>" + K.txt + "</p><div class='for'>" + K.pour + "</div><button class='mk' data-s='" + k + "'>Créer un " + (k === "vid" ? "diaporama" : K.name.toLowerCase()) + "…</button></div></div>"; }).join("") + "</div>" +
+    "<div class='fmts'>" + ["book", "pdf", "web", "vid"].map(function (k) { var K = SUPK[k]; return "<div class='fmt " + K.cls + "'><div class='band'><span class='em'>" + K.em + "</span><b>" + K.name + "</b><span class='tag'>" + K.tag + "</span></div><div class='body'><p>" + K.txt + "</p><div class='for'>" + K.pour + "</div><button class='mk' data-s='" + k + "'>" + (k === "vid" ? "Créer un diaporama" : k === "web" ? "Créer une page web" : k === "pdf" ? "Créer un PDF" : "Créer un book") + "…</button></div></div>"; }).join("") + "</div>" +
     "<div class='card3'><h3>♥ Galerie pour le client</h3><p class='small'>Une page à envoyer à votre client : il met un cœur sur ses photos préférées et vous renvoie ses choix. Regard Pur les retrouve ensuite dans le filtre « ♥ Choisies par le client ».</p><div style='display:flex;gap:8px;flex-wrap:wrap'><button data-c='gal'>♥ Créer la galerie…</button><button data-c='galIn' data-tip='Collez le message du client, ou choisissez le fichier qu’il vous a envoyé'>Importer les choix du client…</button></div></div>" +
     "<div class='card3' id='supMine'></div>" +
     "<p class='credit'>Développé par JM.DARGERE avec Claude Code · <a href='https://www.instagram.com/jean_michel_dargere/' target='_blank' rel='noopener'>Instagram @jean_michel_dargere</a></p></div>";
@@ -2817,7 +2819,7 @@ async function doSupport(kind, o, list) {
     } else if (kind === "book") {
       res = await RPALB.makeBook(Object.assign(base, {dpi: o.dpi, wm: o.wm, title: o.title, sub: o.sub, author: o.au, titlePage: o.tp, preface: o.pre, caps: o.cap !== "none",
         isDP: function (i) { return !!o.dp && /^dp\d*/i.test(list[i].name || ""); },
-        group: o.ch === "dir" ? function (i) { return dirOf(list[i]) || "Photos"; } : o.ch === "month" ? function (i) { var t = when(list[i]); if (!t) return "Sans date"; var s = new Date(t).toLocaleDateString("fr-FR", {month: "long", year: "numeric"}); return s.charAt(0).toUpperCase() + s.slice(1); } : null,
+        group: o.ch === "dir" ? function (i) { return dirOf(list[i]) || "Photos"; } : o.ch === "month" ? function (i) { var t = when(list[i]); if (!t) return "Sans date"; var s = new Date(t).toLocaleDateString(LOC(), {month: "long", year: "numeric"}); return s.charAt(0).toUpperCase() + s.slice(1); } : null,
         onStep: function (i, n) { step(i, n, "page du book"); }}));
       blob = res.blob; extra = res.pages + " pages";
     } else if (kind === "vid") {
@@ -2846,7 +2848,7 @@ async function doSupport(kind, o, list) {
   await supAdd({kind: kind, name: name, file: file, n: nPh, mb: mb, date: Date.now()});
   if (S.tab === "supports") supRenderMine();
   beep(); try { window.focus(); } catch (e) {}
-  dialog("<div class='dlgDone'>✔ TERMINÉ</div><h3>" + K.em + " " + K.name + " « " + esc(o.title) + " »</h3><p><b>" + nPh + " photo(s)</b>" + (extra ? " · " + esc(extra) : "") + " · " + String(mb).replace(".", ",") + " Mo · en " + dureeTxt((Date.now() - t0) / 1000) + "<br>Dans le dossier <b>Supports</b> : <b>" + esc(name) + "</b>" + (stoppedEarly ? "<br><span style='color:var(--rej)'>Arrêté avant la fin : seules les photos déjà prêtes y sont.</span>" : "") + "</p>" +
+  dialog("<div class='dlgDone'>✔ TERMINÉ</div><h3>" + K.em + " " + K.name + " « " + esc(o.title) + " »</h3><p><b>" + nPh + " photo(s)</b>" + (extra ? " · " + esc(extra) : "") + " · " + dec(mb) + " " + MOu() + " · " + (LGE() ? "in " : "en ") + dureeTxt((Date.now() - t0) / 1000) + "<br>Dans le dossier <b class='notr'>Supports</b> : <b class='notr'>" + esc(name) + "</b>" + (stoppedEarly ? "<br><span style='color:var(--rej)'>Arrêté avant la fin : seules les photos déjà prêtes y sont.</span>" : "") + "</p>" +
     "<p class='small'>" + SUPADV[kind] + (kind === "vid" && ext === "webm" ? " (Format WebM : lisible dans Chrome, VLC et la plupart des lecteurs.)" : "") + "</p>" +
     "<div class='row'><button data-c='see'>👁 Voir</button><button data-c='show'>📂 Montrer le fichier</button><button class='pri' data-c='ok'>OK</button></div>",
     function (c) { if (c === "see") N.openPath(file); if (c === "show") N.showItem(file); });
