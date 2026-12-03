@@ -1,0 +1,54 @@
+name: LIVRE ANNEE PRO (PC Windows)
+
+on:
+  push:
+    branches: [main, master, 'claude/**']
+    paths: ['projets/LivreAnneePro/**', '.github/workflows/livreanneepro.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: livreanneepro-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: projets/LivreAnneePro
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Verifier le programme
+        run: python -m py_compile "$PWD/LIVRE_ANNEE_PRO.py"
+
+      - name: Fabriquer LivreAnneePro.exe
+        run: |
+          python -m pip install --quiet pyinstaller pillow numpy opencv-python-headless pillow-heif
+          python -m PyInstaller --noconfirm --onedir --windowed --name LivreAnneePro --icon "$PWD/icon.ico" --collect-submodules pillow_heif --distpath ../../dist --workpath ../../build_pyi --specpath ../../build_pyi --add-data "$PWD/LIVRE_ANNEE_PRO_mode_emploi.pdf;." "$PWD/LIVRE_ANNEE_PRO.py"
+          Get-ChildItem ../../dist/LivreAnneePro | Select-Object -First 10
+
+      - name: Fabriquer l'installateur
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          $env:LAP_VERSION = "1.0." + $env:GITHUB_RUN_NUMBER
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss
+          Compress-Archive -Path ..\..\dist\LivreAnneePro\* -DestinationPath ..\..\dist\LivreAnneePro.zip -CompressionLevel Optimal
+          Get-ChildItem ..\..\dist\*.exe, ..\..\dist\*.zip
+
+      - name: Publier
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=${{ (github.ref_name == 'main' || github.ref_name == 'master') && 'livreanneepro' || 'livreanneepro-test' }}
+          gh release view "$TAG" -R "${{ github.repository }}" >/dev/null 2>&1 || gh release create "$TAG" -R "${{ github.repository }}" --prerelease --title "LIVRE ANNEE PRO (PC)" --notes "LIVRE ANNEE PRO pour Windows. LivreAnneePro_Installation.exe : installe avec un raccourci. LivreAnneePro.zip : version a decompresser." --target "${{ github.sha }}"
+          gh release upload "$TAG" ../../dist/LivreAnneePro_Installation.exe ../../dist/LivreAnneePro.zip --clobber -R "${{ github.repository }}"
