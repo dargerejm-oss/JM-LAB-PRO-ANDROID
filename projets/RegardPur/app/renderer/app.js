@@ -1464,7 +1464,8 @@ $("dvUndoFix").onclick = function () { fixUndo(fixTargets()); };
 
 /* ---------------- « Corriger tout (guidé) » : rejetées et « à voir » → correction auto → vérification photo par photo
    → remplacement (l'original part dans la Corbeille Windows) → nouvelle notation (rouge / vert) ---------------- */
-var WIZ = {list: [], i: 0, urls: [], after: []};
+var WIZ = {list: [], i: 0, urls: [], after: [], mode: "img"};
+try { WIZ.mode = localStorage.getItem("rp_wizmode") === "all" ? "all" : "img"; } catch (e) {}
 function wizUrls() { WIZ.urls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) {} }); WIZ.urls = []; }
 function wizBlob(bytes) { var u = URL.createObjectURL(new Blob([bytes], {type: "image/jpeg"})); WIZ.urls.push(u); return u; }
 function wizEnd(msg) {
@@ -1481,12 +1482,18 @@ function wizStart() {
     "<p class='small'>Regard Pur applique seulement les corrections liées aux défauts de chaque photo. Vous validez ensuite chaque correction. Les originaux ne sont remplacés qu'après votre accord, et partent dans la Corbeille Windows.</p>" +
     "<label class='ck' style='display:block;margin:10px 0'><input type='checkbox' id='wizAi'" + (AI.ok && $("fixAi").checked ? " checked" : "") + (AI.ok ? "" : " disabled") + "> Utiliser l'IA (bruit, flou, pixels : beaucoup plus lent)</label>" +
     (AI.ok ? "" : "<p class='small'>L'IA n'est pas disponible sur ce PC : la correction se fera sans IA.</p>") +
+    "<fieldset class='wizMode' style='border:0;padding:0;margin:6px 0 10px'><legend class='small'><b>Validation des corrections</b></legend>" +
+      "<label class='ck' style='display:block'><input type='radio' name='wizMode' value='img'" + (WIZ.mode !== "all" ? " checked" : "") + "> Image par image (une photo après l'autre, avant / après)</label>" +
+      "<label class='ck' style='display:block'><input type='radio' name='wizMode' value='all'" + (WIZ.mode === "all" ? " checked" : "") + "> Vue d'ensemble (toutes les corrections sur une page, décochez celles à refuser)</label>" +
+    "</fieldset>" +
     "<div class='row'><button data-c='no'>Fermer</button><button data-c='lance' class='pri'>Lancer la correction</button></div>",
     function (c) {
       if (c !== "lance") return;
       // le choix IA de cette fenetre remplace la case de la barre (et il est memorise)
       var useAi = !!(AI.ok && $("wizAi") && $("wizAi").checked);
       $("fixAi").checked = useAi; try { localStorage.setItem("rp_fixai", useAi ? "1" : "0"); } catch (e) {}
+      var rd = document.querySelector("input[name=wizMode]:checked");
+      WIZ.mode = rd && rd.value === "all" ? "all" : "img"; try { localStorage.setItem("rp_wizmode", WIZ.mode); } catch (e) {}
       wizRun(L);
     });
 }
@@ -1497,7 +1504,35 @@ async function wizRun(L) {
   var V = L.filter(function (p) { return p.dev && p.dev.fix && p.dev.fix.length; });
   if (!V.length) { wizEnd("Aucun problème corrigeable : rien à vérifier."); return; }
   WIZ.list = V; WIZ.i = 0; WIZ.after = [];
+  if (WIZ.mode === "all") return wizOverview(V);
   wizShow();
+}
+// vue d'ensemble : toutes les corrections sur une page, on decoche celles a refuser, puis on valide la selection
+async function wizOverview(V) {
+  for (var i = 0; i < V.length; i++) {
+    dialog("<h3>Préparation des aperçus</h3><p class='small'>" + (i + 1) + " / " + V.length + " · " + esc(V[i].name) + "</p>", null);
+    await wizCorrected(V[i]);
+  }
+  wizUrls();
+  var tiles = V.map(function (p, k) {
+    var src = p.wizJpg ? wizBlob(p.wizJpg) : (p.thumbUrl || "");
+    return "<label class='wizTile'><input type='checkbox' class='wizOk' data-k='" + k + "' checked><img src='" + src + "' alt=''><span title='" + esc(p.name) + "'>" + esc(p.name) + "</span></label>";
+  }).join("");
+  dialog("<h3>Vérifier les corrections (" + V.length + ")</h3>" +
+    "<p class='small'>Les cases cochées seront gardées. Décochez celles à refuser : leur original reste en place.</p>" +
+    "<div class='wizGrid'>" + tiles + "</div>" +
+    "<div class='row'><button data-c='no'>Tout annuler</button><button data-c='all' class='pri'>Valider la sélection</button></div>",
+    function (c) {
+      if (c !== "all") { // tout annuler : aucune photo n'est modifiee
+        V.forEach(function (p) { if (p.fixSnap) fixUndo([p]); });
+        wizEnd("Corrections annulées : aucune photo n'a été modifiée."); return;
+      }
+      document.querySelectorAll(".wizOk").forEach(function (b) {
+        var p = V[+b.dataset.k];
+        if (b.checked) p.wizOk = true; else { p.wizOk = false; fixUndo([p]); }
+      });
+      WIZ.list = V; WIZ.i = V.length; wizConfirm();
+    });
 }
 async function wizCorrected(p) {
   if (p.wizJpg) return p.wizJpg;
