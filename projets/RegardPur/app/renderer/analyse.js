@@ -404,6 +404,19 @@ async function analyse(msg) {
     if (lm) {
       try {
         var res = detectFaces(lm, bmp, W, H);
+        // photo couchee ou a l'envers (scan, vieille photo sans orientation) : aucun visage dans le bon sens,
+        // on regarde si des visages apparaissent une fois la photo tournee ; rotSug = quart de tour a appliquer
+        if (!res.faceLandmarks.length) {
+          try {
+            var k9 = Math.min(1, 1280 / Math.max(W, H)), c9 = canvas(W * k9, H * k9); c9.getContext("2d").drawImage(bmp, 0, 0, c9.width, c9.height);
+            [90, 270, 180].some(function (d9) {
+              var r9 = lm.detect(rotQ(c9, d9)), ok9 = (r9.faceLandmarks || []).some(function (pts) {
+                var xs = pts.map(function (q) { return q.x; }); return (Math.max.apply(null, xs) - Math.min.apply(null, xs)) * Math.max(W, H) * k9 >= 40;
+              });
+              if (ok9) out.rotSug = d9; return ok9;
+            });
+          } catch (e9) {}
+        }
         (res.faceLandmarks || []).forEach(function (pts, k) {
           var minx = 1, miny = 1, maxx = 0, maxy = 0;
           pts.forEach(function (q) { if (q.x < minx) minx = q.x; if (q.y < miny) miny = q.y; if (q.x > maxx) maxx = q.x; if (q.y > maxy) maxy = q.y; });
@@ -443,7 +456,7 @@ async function analyse(msg) {
               tint = gl != null && gl >= 0.25 && chk > 40 && eyeL < chk * 0.45;
             }
           } catch (e) {}
-          out.faces.push({glasses: gl, tinted: tint, yaw: yaw, px: px, lum: fn ? Math.round(fl / fn) : null, x: minx, y: miny, w: bw, h: bh, blink: Math.round(blink * 100) / 100, blinkMin: Math.round(blinkMin * 100) / 100,
+          out.faces.push({roll: Math.round(ang * 180 / Math.PI), glasses: gl, tinted: tint, yaw: yaw, px: px, lum: fn ? Math.round(fl / fn) : null, x: minx, y: miny, w: bw, h: bh, blink: Math.round(blink * 100) / 100, blinkMin: Math.round(blinkMin * 100) / 100,
             closed: blinkMin > 0.5, half: !(blinkMin > 0.5) && blink > 0.45, smile: Math.round(smile * 100) / 100,
             eyeSharp: eCre != null ? (es ? Math.min(toScore(es.v), eCre) : eCre) : (es ? toScore(es.v) : null), eyeBlur: ecb != null ? Math.round(ecb * 1000) / 1000 : null, eyeRatio: es ? toScore(es.v) : null, faceSharp: fs2 ? (fCre != null ? Math.min(toScore(fs2.v), fCre) : toScore(fs2.v)) : fCre});
         });

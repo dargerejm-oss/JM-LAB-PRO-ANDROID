@@ -448,7 +448,7 @@ body.jobOn #toast{bottom:74px}
 /* gros sablier 3D de la boucle automatique (comme Clean Smart Android) */
 #boucleOv{position:fixed;inset:0;z-index:60;background:#000c;display:flex;align-items:center;justify-content:center}
 #boucleOv[hidden]{display:none}
-.bkBox{background:#161a21;border:2px solid var(--gold);border-radius:18px;padding:22px 28px;width:min(440px,90vw);text-align:center;color:var(--txt);--sand:hsl(0,85%,50%)}
+.bkBox{background:#161a21;border:2px solid var(--gold);border-radius:18px;padding:22px 28px;width:min(520px,90vw);text-align:center;color:var(--txt);--sand:hsl(0,85%,50%)}
 .bkBox h2{margin:0 0 12px;color:var(--gold);font-size:22px}
 .hg3.big{width:120px;height:160px;margin:0 auto 8px}
 .hg3.big .hgIn::before,.hg3.big .hgIn::after{height:8px}

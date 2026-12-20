@@ -6,7 +6,7 @@ var N = window.RPNative || null;               // partie PC (absente dans un sim
 var RAWX = /\.(cr2|cr3|nef|nrw|arw|srf|sr2|raf|orf|rw2|pef|dng|srw|x3f|3fr|iiq|rwl|mrw|kdc|erf)$/i;
 var IMGX = /\.(jpe?g|png|webp|bmp|gif|tiff?|heic|heif|hif)$/i, HEICX = /\.(heic|heif|hif)$/i;
 
-var AVER = 5; // version de l'analyse : si elle change, les photos sont reanalysees (les choix P / X / etoiles sont gardes)
+var AVER = 6; // version de l'analyse : si elle change, les photos sont reanalysees (les choix P / X / etoiles sont gardes)
 var S = {
   photos: [], byId: {}, view: [], cur: -1, sel: new Set(), filter: "all", dir: null, groups: [], openGroup: -1,
   undo: [], analysing: false, saveT: 0
@@ -260,6 +260,8 @@ function reasons(p) {
     if (p.dupOrig) good.push("Original gardé (" + dg.length + " versions de cette photo)");
     else warn.push("Doublon : autre version de " + (od ? od.name : "une photo") + (p.dupSize ? " (taille différente)" : ""));
   }
+  var rs = rotSug(p); if (rs && !p.rot) warn.push(rs === 180 ? "Photo à l'envers (visages tête en bas)" : "Photo couchée (portrait / paysage inversé)");
+  if (p.simDe && S.byId[p.simDe]) warn.push("Semblable à " + S.byId[p.simDe].name + " (la meilleure est gardée)");
   var g = p.g >= 0 ? S.groups[p.g] : null;
   if (g) {
     if (p.best) good.push("Meilleure de la série (" + g.length + " photos)");
@@ -268,6 +270,17 @@ function reasons(p) {
   return {rej: rej, warn: warn, good: good};
 }
 
+/* sens de la photo : quart de tour conseille (0 = bonne photo), d'apres les visages */
+function rotSug(p) {
+  var a = p.a; if (!a || a.err) return 0;
+  if (a.rotSug) return a.rotSug;
+  var f = (a.faces || []).filter(function (x) { return x.roll != null; }); if (!f.length) return 0;
+  var r = avg(f.map(function (x) { return x.roll; }));
+  if (Math.abs(r) > 135) return 180;
+  if (r > 55) return 270;   // yeux alignes de haut en bas : photo couchee vers la droite
+  if (r < -55) return 90;
+  return 0;
+}
 /* ---------------- groupes : rafales et doublons ---------------- */
 function similar(p, q) {
   if (!p.a || !q.a || p.a.err || q.a.err) return false;
@@ -991,6 +1004,10 @@ async function autoBoucleCore() {
   var SEUIL = 77, SEUIL_NIMA = 65, defauts = /tourn|coupé|Netteté|bougé|Yeux|Très sombre|Très surexposée|Fond très/, rejetees = [], gardees = [];
   S.photos.forEach(function (p) { if (p.a && (!p.status || p.auto)) rejetees.push(p); });
   pushUndo(rejetees);
+  BK_ETAPE = "Étape 1 sur 7 : tri des photos";
+  // photos couchées ou à l'envers : remises dans le bon sens (appliqué à l'export, jamais à l'original), sauf si vous les avez tournées vous-même
+  var nRot = 0; S.photos.forEach(function (p) { var rs = rotSug(p); if (rs && p.rot == null) { p.rot = rs; nRot++; updCard(p); if (full && full.cache) full.cache.delete(p.id); } });
+  BK_NROT = nRot; if (nRot) rescore();
   // barre de progression visible pendant le tri
   S.analysing = true; S.jobOp = "Boucle automatique"; S.jobPh = "tri des photos"; totalN = Math.max(1, rejetees.length); doneN = 0; S.t0 = Date.now(); prog(); $("progTxt").textContent = "Tri…";
   var nX = 0, nP = 0;
@@ -1003,15 +1020,57 @@ async function autoBoucleCore() {
     else if (p.score >= SEUIL) { p.status = "P"; p.auto = true; nP++; gardees.push(p); }
     updCard(p); doneN = i + 1;
   });
-  refresh(); saveSoon();
+  // 2e tri : photos semblables (pas seulement les rafales rapprochées) : une seule gardée par série,
+  // celle sans yeux fermés, visage tourné ou coupé, puis la meilleure note. Même méthode que « Montrer les photos semblables ».
+  BK_ETAPE = "Étape 1 sur 7 : 2e tri des photos semblables";
+  var faute = function (p) { var w = p.why || {warn: [], rej: []}; return w.rej.length + w.warn.filter(function (t) { return /Yeux|tourn|coupé/.test(t); }).length; };
+  var memeJour = function (a, b) { var x = when(a), y = when(b); return !x || !y || Math.abs(x - y) <= 86400000; };
+  var ordre2 = gardees.slice().sort(function (a, b) { return faute(a) - faute(b) || b.score - a.score || (eyesScore(b.a) || 0) - (eyesScore(a.a) || 0); });
+  var vu = {}, nSim = 0;
+  ordre2.forEach(function (p) {
+    if (vu[p.id]) return; vu[p.id] = true;
+    ordre2.forEach(function (q) {
+      if (vu[q.id] || simDist(p, q) > 32 || !memeJour(p, q)) return;
+      vu[q.id] = true; q.status = "X"; q.auto = true; q.simDe = p.id; nSim++; nX++; nP--; updCard(q);
+    });
+  });
+  if (nSim) gardees = gardees.filter(function (p) { return p.status === "P"; });
+  refresh(); saveSoon(); BK_NX = nX; BK_NSIM = nSim;
   S.analysing = false; prog();
   if (!gardees.length) { toast("Aucune photo à garder : " + nX + " rejetée" + (nX > 1 ? "s" : "") + ".", 6000); return; }
   toast(nX + " rejetée" + (nX > 1 ? "s" : "") + ", " + nP + " gardée" + (nP > 1 ? "s" : "") + " : corrections puis exports.", 5000);
   // corrections automatiques des gardées, puis export direct (sans passer par l'écran Exporter)
+  BK_ETAPE = "Étape 2 sur 7 : corrections des photos gardées";
   S.analysing = true; S.jobOp = "Boucle automatique"; S.jobPh = "corrections des photos gardées"; totalN = gardees.length; doneN = 0; S.t0 = Date.now(); prog(); $("progTxt").textContent = "Corrections…";
   await fixRun(gardees);
   S.analysing = false; prog();
-  await doExport(true);
+  BK_ETAPE = "Étape 3 sur 7 : export des photos gardées";
+  var ex = await doExport(true) || {n: 0};
+  // les 4 supports, à la suite, avec les derniers réglages de chacun (ou ceux par défaut)
+  var list = galPick("P"), cl = ($("tClient").value || "").trim(), titre = cl || (S.dir || "").split(/[\\\/]/).pop() || "Mes photos";
+  var DEF = {
+    book: {sub: "", au: "", ch: "none", cap: "both", dpi: 300, wm: "", pre: "", tp: true, dp: true},
+    pdf: {bg: "#ffffff", dpi: 150, wm: "", capOn: true, ct: false},
+    web: {sub: "", sz: "2048", wm: "", cap: "both", lg: "fr", dl: false},
+    vid: {sub: "", sec: 4, h: 1080, cap: "both", zm: true, tc: true}
+  };
+  var NOMS = {book: "Book", pdf: "PDF", web: "page web", vid: "diaporama vidéo"}, res = [], ordre = ["book", "pdf", "web", "vid"];
+  for (var i = 0; i < ordre.length; i++) {
+    var k = ordre[i];
+    BK_ETAPE = "Étape " + (4 + i) + " sur 7 : " + NOMS[k];
+    var o = Object.assign({}, DEF[k], SUP[k] || {}, {w: "P", title: titre, music: null});
+    try { res.push(await doSupport(k, o, list, true) || {kind: k, err: "rien n'a été créé"}); }
+    catch (e) { res.push({kind: k, err: String(e && e.message || e)}); }
+  }
+  BK_ETAPE = "";
+  beep(); try { window.focus(); } catch (e) {}
+  var lignes = res.map(function (r) { var K = SUPK[r.kind];
+    return "<li>" + K.em + " <b>" + K.name + "</b> : " + (r.err ? "<span style='color:var(--rej)'>" + esc(r.err) + "</span>" : esc(r.name) + " (" + dec(r.mb) + " " + MOu() + ")") + "</li>"; }).join("");
+  dialog("<div class='dlgDone'>✔ TERMINÉ</div><h3>Boucle automatique</h3>" +
+    "<p><b>" + BK_NX + "</b> photo(s) rejetée(s)" + (BK_NSIM ? " (dont <b>" + BK_NSIM + "</b> trop semblables à une meilleure)" : "") + ", <b>" + ex.n + "</b> photo(s) gardée(s), corrigées et copiées dans « Retenues »." + (BK_NROT ? " <b>" + BK_NROT + "</b> photo(s) remise(s) dans le bon sens." : "") + "</p>" +
+    "<ul style='line-height:1.8'>" + lignes + "</ul><p class='small'>Les supports sont dans le dossier « Supports » de votre dossier de photos.</p>" +
+    "<div class='row'><button data-c='sup'>📂 Ouvrir « Supports »</button><button data-c='ret'>📂 Ouvrir « Retenues »</button><button class='pri' data-c='ok'>OK</button></div>",
+    function (c) { if (c === "sup") N.openPath(join(S.dir, "Supports")); if (c === "ret" && ex.dest) N.openPath(ex.dest); });
 }
 $("bBoucle").onclick = function () { autoBoucle(); };
 /* ---------------- panneau de droite ---------------- */
@@ -2381,6 +2440,7 @@ async function doExport(auto) {
   if (rejs.length) S.jobPh = "rangement des rejetées dans « Rejetées »";
   for (i = 0; i < rejs.length; i++) { try { rejs[i].path = await N.copy(rejs[i].path, join(S.dir, "Rejetées"), true); } catch (e) { err++; } step(); }
   S.analysing = false; prog(); saveSoon();
+  if (auto) return {n: pick.length, dest: dest, err: err};
   dialog("<h3>✔ Export terminé</h3><p>" + (nDev ? nDev + " photo(s) retouchée(s)" + (withOrig ? (move ? " (originaux déplacés)" : " (originaux joints)") : "") + (pick.length > nDev ? " et " + (pick.length - nDev) + " " + (move ? "déplacée(s)" : "copiée(s)") + " telles quelles" : "") : pick.length + " photo(s) " + (move ? "déplacée(s)" : "copiée(s)")) + " dans <b>" + esc(sub) + "</b>" + (rejs.length ? ", " + rejs.length + " rejetée(s) rangée(s) dans <b>Rejetées</b>" : "") + (xmp ? ", fichiers XMP écrits" : "") + "." + (err ? "<br><span style='color:var(--rej)'>" + err + " erreur(s).</span>" : "") + "</p>" +
     (xmp ? "<p class='small'>Dans Lightroom : sélectionnez les photos puis « Métadonnées › Lire les métadonnées à partir des fichiers ». Les JPEG gardent leurs notes dans Lightroom uniquement s'ils sont importés après l'export.</p>" : "") +
     "<div class='row'><button data-c='open'>📂 Ouvrir le dossier</button>" + (nDev ? "<button data-c='cmpo'>Comparer avec les originaux</button>" : "") + "<button class='pri' data-c='ok'>OK</button></div>",
@@ -3089,7 +3149,7 @@ function supTxt(label, ph, nph) {
   var el = (Date.now() - S.t0) / 1000, f = doneN / Math.max(1, totalN), rest = f > 0.03 ? Math.round(el * (1 - f) / f) : -1;
   $("progTxt").textContent = (nph > 1 ? "Phase " + ph + "/" + nph + " · " : "") + label + " · " + Math.round(f * 100) + " %" + (rest >= 0 ? " · reste " + (rest >= 60 ? Math.round(rest / 60) + " min" : rest + " s") : "") + " · écoulé " + dureeTxt(el);
 }
-async function doSupport(kind, o, list) {
+async function doSupport(kind, o, list, auto) {
   var K = SUPK[kind], dir = join(S.dir, "Supports"), safe = o.title.replace(/[\\\/:*?"<>|]+/g, "_").trim() || K.name, t0 = Date.now(), res = null, ext = kind === "web" ? "html" : kind === "vid" ? "mp4" : "pdf", file = join(dir, K.name + " " + safe + "." + ext), nPh = list.length, extra = "";
   if (kind === "book" && o.ch === "dir") list = list.slice().sort(function (a, b) { var x = dirOf(a), y = dirOf(b); return x < y ? -1 : x > y ? 1 : when(a) - when(b); });
   S.analysing = true; totalN = kind === "vid" ? 1000 : list.length; doneN = 0; S.t0 = Date.now(); S.jobOp = "Support · " + K.name; S.jobPh = "préparation"; S.exporting = true; S.stopExp = false; prog();
@@ -3126,12 +3186,14 @@ async function doSupport(kind, o, list) {
     await N.writeBin(file, new Uint8Array(await blob.arrayBuffer()));
   } catch (e) {
     S.analysing = false; S.exporting = false; prog();
+    if (auto) return {kind: kind, err: String(e && e.message || e)};
     dialog("<h3>" + K.em + " " + K.name + "</h3><p>Impossible de terminer : <span style='color:var(--rej)'>" + esc(e && e.message || e) + "</span></p><div class='row'><button class='pri' data-c='ok'>OK</button></div>"); return;
   }
   var stoppedEarly = S.stopExp, mb = Math.max(0.1, Math.round(blob.size / 1048576 * 10) / 10), name = file.split(/[\\\/]/).pop();
   S.analysing = false; S.exporting = false; S.stopExp = false; doneN = totalN; prog();
   await supAdd({kind: kind, name: name, file: file, n: nPh, mb: mb, date: Date.now()});
   if (S.tab === "supports") supRenderMine();
+  if (auto) return {kind: kind, name: name, file: file, n: nPh, mb: mb, extra: extra};
   beep(); try { window.focus(); } catch (e) {}
   dialog("<div class='dlgDone'>✔ TERMINÉ</div><h3>" + K.em + " " + K.name + " « " + esc(o.title) + " »</h3><p><b>" + nPh + " photo(s)</b>" + (extra ? " · " + esc(extra) : "") + " · " + dec(mb) + " " + MOu() + " · " + (LGE() ? "in " : "en ") + dureeTxt((Date.now() - t0) / 1000) + "<br>Dans le dossier <b class='notr'>Supports</b> : <b class='notr'>" + esc(name) + "</b>" + (stoppedEarly ? "<br><span style='color:var(--rej)'>Arrêté avant la fin : seules les photos déjà prêtes y sont.</span>" : "") + "</p>" +
     "<p class='small'>" + SUPADV[kind] + (kind === "vid" && ext === "webm" ? " (Format WebM : lisible dans Chrome, VLC et la plupart des lecteurs.)" : "") + "</p>" +
@@ -3162,7 +3224,7 @@ if (window.MutationObserver && $("sub")) new MutationObserver(fitSub).observe($(
 fitSub();
 
 /* boucle automatique : gros sablier 3D affiché pendant tout le travail (tri, corrections, export) */
-var LASTJ = null;
+var LASTJ = null, BK_ETAPE = "", BK_NX = 0, BK_NSIM = 0, BK_NROT = 0;
 var PENDING_BOUCLE = false;
 async function autoBoucle() {
   // analyse des photos encore en cours : la boucle attend toute seule la fin, le sablier reste affiché
@@ -3184,6 +3246,7 @@ async function autoBoucle() {
 function bkTick() {
   var ov = $("boucleOv"); if (!ov || ov.hidden) return;
   var L = LASTJ || {}, f = L.f || 0, el = L.el || 0;
+  $("bkEt").textContent = BK_ETAPE;
   $("bkPh").textContent = L.ph ? "Phase : " + L.ph : "Préparation…";
   $("bkDet").textContent = L.det || "";
   $("bkPct").textContent = Math.floor(f * 100) + " %";
