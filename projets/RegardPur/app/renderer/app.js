@@ -3147,24 +3147,6 @@ try { if (!localStorage.getItem("rp_intro")) setTimeout(function () { guide(0); 
 setTab("trier");
 updLearn();
 window.__rp = {jobTest: function (o) { AIJ = o; jobRender(); }, S: S, score: score, reasons: reasons, autoCull: autoCull, load: load, devStyle: devStyle, pool: function () { return pool; }, rpPreview: rpPreview, developOne: developOne, fixPhoto: fixPhoto, devShow: devShow}; window.__rp_full = function () { return full; };
-})();
-
-/* bande de mise a jour : visible tant qu'une version plus recente existe (verifie au demarrage, puis toutes les 6 h) */
-function verifMajBande() {
-  if (!window.RPNative || !RPNative.miseAJourDispo) return;
-  RPNative.miseAJourDispo().then(function (v) {
-    var bar = $("majBar"); if (!bar) return;
-    if (!v) { bar.hidden = true; return; }
-    $("majTxt").textContent = "Nouvelle version " + v + " disponible : cliquez ici pour l'installer";
-    bar.dataset.v = v; bar.hidden = false;
-  }).catch(function () {});
-}
-$("majBar").addEventListener("click", function (e) {
-  if (e.target.id === "majClose") { $("majBar").hidden = true; return; }
-  var v = $("majBar").dataset.v; if (v && window.RPNative) RPNative.installerMiseAJour(v);
-});
-setTimeout(verifMajBande, 8000);
-setInterval(verifMajBande, 6 * 3600 * 1000);
 
 /* barre du haut « sub » : si les boutons ne tiennent pas sur une ligne, ils passent sur 2 lignes (rien n'est coupé) */
 function fitSub() {
@@ -3207,3 +3189,23 @@ function bkTick() {
   ov.style.setProperty("--sand", "hsl(" + Math.round(f * 130) + ",85%," + Math.round(52 - Math.max(0, f - 0.6) * 40) + "%)");
 }
 setInterval(bkTick, 300);
+
+
+})();
+
+/* bande de mise a jour : visible tant qu'une version plus recente existe (verifie au demarrage, puis toutes les 6 h) */
+function verifMajBande() {
+  if (!window.RPNative || !RPNative.miseAJourDispo) return;
+  RPNative.miseAJourDispo().then(function (v) {
+    var bar = $("majBar"); if (!bar) return;
+    if (!v) { bar.hidden = true; return; }
+    $("majTxt").textContent = "Nouvelle version " + v + " disponible : cliquez ici pour l'installer";
+    bar.dataset.v = v; bar.hidden = false;
+  }).catch(function () {});
+}
+$("majBar").addEventListener("click", function (e) {
+  if (e.target.id === "majClose") { $("majBar").hidden = true; return; }
+  var v = $("majBar").dataset.v; if (v && window.RPNative) RPNative.installerMiseAJour(v);
+});
+setTimeout(verifMajBande, 8000);
+setInterval(verifMajBande, 6 * 3600 * 1000);
