@@ -2574,6 +2574,10 @@ $("bStyle").onclick = learnStyle;
 if (MYSTYLE) setTimeout(function () { $("styleInfo").textContent = "Style appris (" + MYSTYLE.n + " photos)"; }, 0);
 function dialog(html, cb) { $("dlgBox").innerHTML = html; $("dlg").classList.add("show"); dlgCb = cb || null; }
 function closeDialog() { $("dlg").classList.remove("show"); }
+$("bApropos").onclick = function () {
+  var b = window.RP_BUILD || {version: "?", date: "inconnue"};
+  dialog("<h3>Regard Pur</h3><p>Version <b>" + esc(b.version) + "</b></p><p>Fabriquée le <b>" + esc(b.date) + "</b></p><div style='text-align:right;margin-top:12px'><button onclick='closeDialog()'>Fermer</button></div>");
+};
 $("dlg").addEventListener("click", function (e) {
   if (e.target === $("dlg")) { closeDialog(); return; }
   var b = e.target.closest("[data-c]"); if (!b || b.tagName === "LABEL") return;

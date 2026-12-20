@@ -56,6 +56,14 @@ jobs:
           python -m pip install --quiet h5py numpy
           python tools/nima_export.py
 
+      - name: Noter la version et la date de fabrication (menu A propos)
+        shell: bash
+        run: |
+          V=$(node -p "require('./package.json').version")
+          D=$(date -u +%d/%m/%Y)
+          echo "window.RP_BUILD = {version: \"$V\", date: \"$D\"};" > renderer/build_info.js
+          cat renderer/build_info.js
+
       - name: Fabriquer RegardPur.exe (portable) et l'installateur
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
