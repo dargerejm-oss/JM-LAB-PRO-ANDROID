@@ -41,6 +41,7 @@
     <button data-t="retoucher"><i>2</i><svg class="ic"><use href="#i-brush"/></svg>Édition</button>
     <button data-t="exporter"><i>3</i><svg class="ic"><use href="#i-export"/></svg>Exporter</button>
     <button data-t="supports" class="tSup"><i>4</i><svg class="ic"><use href="#i-sup"/></svg>Supports</button>
+  <button id="bBoucle" class="boucle" disabled data-tip="Boucle automatique : rejette rafales, doublons, photos sous 77 %, floues, mal exposées, mal cadrées, yeux fermés, visages tournés, puis corrige les gardées. Rien n'est effacé du disque."><svg class="ic"><use href="#i-magic"/></svg>Boucle automatique</button>
   </nav>
   <div class="grow"></div>
   <div id="prog"><div id="progBar"></div><span id="progTxt"></span></div>
@@ -54,7 +55,6 @@
     <button id="bImport" data-tip="Copier les photos d'une carte SD vers le PC, les renommer, puis les trier"><svg class="ic"><use href="#i-card"/></svg>Importer une carte</button>
     <span class="sep"></span>
     <button id="bAuto" disabled data-tip="Garde les meilleures, écarte les ratées. Vos choix faits à la main ne sont jamais changés."><svg class="ic"><use href="#i-magic"/></svg>Tri automatique</button>
-    <button id="bBoucle" disabled data-tip="Boucle automatique : rejette rafales, doublons, photos sous 77 %, floues, mal exposées, mal cadrées, yeux fermés, visages tournés, puis corrige les gardées. Rien n'est effacé du disque."><svg class="ic"><use href="#i-magic"/></svg>Boucle automatique</button>
     <button id="bBestN" data-tip="Garde les N meilleures photos (de toute la vue affichée, ou de chaque séance), une seule par série de photos semblables"><svg class="ic"><use href="#i-best"/></svg>Garder les N meilleures</button>
     <label class="sel expert">Exigence <i class="tip" data-tip="Souple : rejette seulement les photos vraiment ratées. Stricte : ne garde que les très bonnes.">?</i>
       <select id="sStrict"><option value="0">Souple</option><option value="1" selected>Normale</option><option value="2">Stricte</option></select>
