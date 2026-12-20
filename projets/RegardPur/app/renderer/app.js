@@ -3186,10 +3186,15 @@ async function autoBoucle() {
     LASTJ = {ph: "en attente : l'analyse des photos n'est pas finie", det: "la boucle démarrera toute seule", f: doneN / Math.max(1, totalN), el: 0};
     bkTick(); return;
   }
+  var t0 = Date.now();
   $("boucleOv").hidden = false; LASTJ = {ph: "démarrage…", det: "", f: 0, el: 0}; bkTick();
   try { await autoBoucleCore(); }
   catch (e) { console.error(e); dialog("<h3>Boucle automatique : erreur</h3><p>" + esc(String(e && e.message || e)) + "</p><p class='small'>Envoyez ce message à l'auteur.</p><div class='row'><button class='pri' data-c='ok'>OK</button></div>", null); }
-  finally { $("boucleOv").hidden = true; }
+  finally {
+    // le sablier reste au moins 1,8 s, pour qu'on le voie même quand la boucle finit tout de suite
+    var reste = 1800 - (Date.now() - t0); if (reste > 0) await new Promise(function (r) { setTimeout(r, reste); });
+    $("boucleOv").hidden = true;
+  }
 }
 function bkTick() {
   var ov = $("boucleOv"); if (!ov || ov.hidden) return;
