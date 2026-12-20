@@ -423,7 +423,7 @@ async function load(dir, items, label) {
     } catch (e) {}
   }
   $("empty").style.display = "none"; $("grid").style.display = "grid";
-  ["bAuto", "bCompare", "bStats", "bFix"].forEach(function (b) { $(b).disabled = false; });
+  ["bAuto", "bBoucle", "bCompare", "bStats", "bFix"].forEach(function (b) { $(b).disabled = false; });
   rescore(); buildPersons(); buildCards(); refresh(); updLearn(); setTab("trier");
   var todo = S.photos.filter(function (p) { return !p.a; });
   // session reprise : note artistique des photos qui n'en ont pas encore (vignettes chargees petit a petit)
@@ -982,6 +982,28 @@ function autoCull() {
     function (c) { if (c === "rej") { S.filter = "X"; refresh(); } if (c === "todo") { S.filter = "todo"; refresh(); } });
 }
 
+/* boucle automatique : rejette rafales, doublons, sous 77, flous, mal exposees, cadrage coupe, yeux fermes, visages tournes ;
+   corrige ensuite les photos gardees. Les choix faits a la main ne sont jamais changes. Rien n'est efface du disque. */
+function autoBoucle() {
+  if (S.analysing) { toast("Attendez la fin de l'analyse…"); return; }
+  rescore();
+  var SEUIL = 77, defauts = /tourn|coupé|Netteté|bougé|Yeux|Très sombre|Très surexposée|Fond très/, rejetees = [], gardees = [];
+  S.photos.forEach(function (p) { if (p.a && (!p.status || p.auto)) rejetees.push(p); });
+  pushUndo(rejetees);
+  var nX = 0, nP = 0;
+  rejetees.forEach(function (p) {
+    var w = p.why, g = p.g >= 0 ? S.groups[p.g] : null;
+    var raison = p.score < SEUIL || w.rej.length || w.warn.some(function (t) { return defauts.test(t); })
+      || (p.dup >= 0 && !p.dupOrig) || (g && !p.best);
+    if (raison) { p.status = "X"; p.auto = true; nX++; }
+    else if (p.score >= SEUIL) { p.status = "P"; p.auto = true; nP++; gardees.push(p); }
+    updCard(p);
+  });
+  refresh(); saveSoon();
+  toast(nX + " photo" + (nX > 1 ? "s" : "") + " rejetée" + (nX > 1 ? "s" : "") + " (sous " + SEUIL + " % ou défauts), " + nP + " gardée" + (nP > 1 ? "s" : "") + " : correction en cours.", 5000);
+  if (gardees.length) fixRun(gardees);
+}
+$("bBoucle").onclick = function () { autoBoucle(); };
 /* ---------------- panneau de droite ---------------- */
 function bar(label, v, col, txt) { return '<div class="bar"><div class="l"><span>' + label + "</span><span>" + (txt != null ? txt : v) + '</span></div><div class="t"><i style="width:' + clamp(v, 0, 100) + "%;background:" + col + '"></i></div></div>'; }
 function colOf(v) { return v >= 65 ? "var(--keep)" : v >= 45 ? "var(--doubt)" : "var(--rej)"; }
