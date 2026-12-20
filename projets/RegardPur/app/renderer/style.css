@@ -194,13 +194,13 @@ button.big{padding:11px 18px;font-size:15px}
 #tabs button.on{background:var(--bg3);color:var(--gold)}
 #tabs button.on i{background:var(--gold);color:#111}
 #tabs button:hover:not(.on){color:var(--txt)}
-#sub{height:46px;display:flex;align-items:center;padding:0 12px;background:var(--bg2);border-bottom:1px solid var(--line)}
+#sub{height:var(--subH,46px);display:flex;align-items:center;padding:0 12px;background:var(--bg2);border-bottom:1px solid var(--line)}
 .subT{display:none;align-items:center;gap:8px;width:100%}
 .subT.on{display:flex}
 .subT .hint{color:var(--mut);font-size:13px}
 .sep{width:1px;height:24px;background:var(--line);margin:0 4px}
-#main{height:calc(100% - 104px)}
-.ovl{top:104px}
+#main{height:calc(100% - 58px - var(--subH,46px))}
+.ovl{top:calc(58px + var(--subH,46px))}
 #dlg{top:0}
 #modeSw{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);cursor:pointer;margin:0 6px}
 #modeSw input{display:none}
@@ -334,7 +334,7 @@ body:not(.tab-retoucher) .rtOnly{display:none}
 /* barre de travail (bas de l'ecran) et sablier 3D dont le sable va du rouge (debut) au vert fonce (fin) */
 #jobBar{position:fixed;left:0;right:0;bottom:0;height:58px;z-index:45;display:none;align-items:center;gap:14px;padding:0 16px;background:linear-gradient(180deg,#1b1f26,#101318);border-top:1px solid var(--line);box-shadow:0 -6px 18px #0008;--sand:hsl(0,85%,50%)}
 #jobBar.show{display:flex}
-body.jobOn #main{height:calc(100% - 104px - 58px)}
+body.jobOn #main{height:calc(100% - 58px - var(--subH,46px) - 58px)}
 body.jobOn .ovl{bottom:58px}
 body.jobOn #toast{bottom:74px}
 #jobBar .jbMain{flex:1;min-width:0}
@@ -364,7 +364,7 @@ body.jobOn #toast{bottom:74px}
 #jbPh{position:absolute;inset:0;font-size:11.5px;line-height:20px;padding:0 10px;color:#fff;text-shadow:0 1px 2px #000,0 0 4px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #jbStop{flex:none;padding:6px 12px;border-color:#a33;color:#f88}
 /* barre d'outils trop longue (petit ecran) : elle defile au lieu d'etre coupee */
-.subT{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+.subT{flex-wrap:wrap;row-gap:6px;overflow:visible}
 .subT > *{flex-shrink:0}
 .subT .grow{flex-shrink:1;min-width:0}
 

@@ -3164,3 +3164,13 @@ $("majBar").addEventListener("click", function (e) {
 });
 setTimeout(verifMajBande, 8000);
 setInterval(verifMajBande, 6 * 3600 * 1000);
+
+/* barre du haut « sub » : si les boutons ne tiennent pas sur une ligne, ils passent sur 2 lignes (rien n'est coupé) */
+function fitSub() {
+  var s = $("sub"); if (!s) return;
+  s.style.height = "auto"; var h = s.offsetHeight; s.style.height = "";
+  document.documentElement.style.setProperty("--subH", Math.max(46, h) + "px");
+}
+window.addEventListener("resize", fitSub);
+if (window.MutationObserver && $("sub")) new MutationObserver(fitSub).observe($("sub"), {subtree: true, attributes: true, attributeFilter: ["class", "hidden"]});
+fitSub();
