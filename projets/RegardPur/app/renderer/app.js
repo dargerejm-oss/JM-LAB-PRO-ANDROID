@@ -1479,8 +1479,16 @@ function wizStart() {
   var nX = L.filter(function (p) { return p.status === "X"; }).length;
   dialog("<h3>Corriger tout</h3><p><b>" + L.length + "</b> photo(s) à corriger : " + nX + " rejetée(s) et " + (L.length - nX) + " « à voir ».</p>" +
     "<p class='small'>Regard Pur applique seulement les corrections liées aux défauts de chaque photo. Vous validez ensuite chaque correction. Les originaux ne sont remplacés qu'après votre accord, et partent dans la Corbeille Windows.</p>" +
+    "<label class='ck' style='display:block;margin:10px 0'><input type='checkbox' id='wizAi'" + (AI.ok && $("fixAi").checked ? " checked" : "") + (AI.ok ? "" : " disabled") + "> Utiliser l'IA (bruit, flou, pixels : beaucoup plus lent)</label>" +
+    (AI.ok ? "" : "<p class='small'>L'IA n'est pas disponible sur ce PC : la correction se fera sans IA.</p>") +
     "<div class='row'><button data-c='no'>Fermer</button><button data-c='lance' class='pri'>Lancer la correction</button></div>",
-    function (c) { if (c === "lance") wizRun(L); });
+    function (c) {
+      if (c !== "lance") return;
+      // le choix IA de cette fenetre remplace la case de la barre (et il est memorise)
+      var useAi = !!(AI.ok && $("wizAi") && $("wizAi").checked);
+      $("fixAi").checked = useAi; try { localStorage.setItem("rp_fixai", useAi ? "1" : "0"); } catch (e) {}
+      wizRun(L);
+    });
 }
 async function wizRun(L) {
   L.forEach(function (p) { p.wizBefore = p.status || ""; });
