@@ -2334,6 +2334,9 @@ function openExport() {
   renderWire();
 }
 async function doExport(auto) {
+  // boucle automatique : l'écran Exporter n'a peut-être jamais été ouvert, on le prépare (réglages enregistrés) sans l'afficher
+  if (auto && !$("eS") && N) openExport();
+  if (!$("eS")) { toast("Export impossible : ouvrez d'abord l'écran Exporter une fois.", 6000); return; }
   if (!auto && AI.busy && !confirm("L'IA est encore en train de corriger des photos.\nLes photos qu'elle n'a pas encore traitées seront exportées sans la correction IA.\n\nOK = exporter quand même · Annuler = attendre la fin (barre en bas)")) return;
   var w = auto ? "P" : document.querySelector("input[name=eW]:checked").value, minS = +$("eS").value, move = $("eA").value === "move", eDv = ($("eD").value || "Retenues").trim(), absD = isAbs(eDv), sub = absD ? eDv : eDv.replace(/[\\\/:*?"<>|]/g, "_"), rej = !auto && $("eRej").checked, xmp = $("eX").checked;
   var pick = S.photos.filter(function (p) { return w === "P" ? p.status === "P" : w === "PT" ? p.status !== "X" : w === "R" ? edited(p) : w === "sel" ? S.sel.has(p.id) : p.stars >= minS; });
@@ -3191,7 +3194,6 @@ function bkTick() {
 setInterval(bkTick, 300);
 
 
-})();
 
 /* bande de mise a jour : visible tant qu'une version plus recente existe (verifie au demarrage, puis toutes les 6 h) */
 function verifMajBande() {
@@ -3209,3 +3211,4 @@ $("majBar").addEventListener("click", function (e) {
 });
 setTimeout(verifMajBande, 8000);
 setInterval(verifMajBande, 6 * 3600 * 1000);
+})();
