@@ -606,8 +606,8 @@ function loadThumb(p) {
     N.read(sessPath(join("vignettes", strHash(p.id) + ".jpg")), false).then(function (b) {
       p.loadingT = false;
       if (b && b.length) { p.thumbUrl = URL.createObjectURL(new Blob([b], {type: "image/jpeg"})); updCard(p); if (S.view[S.cur] === p.id) showPanel(); queueNima(p); }
-      else if (p.a) { p.a = null; analyse([p]); }
-    }, function () { p.loadingT = false; if (p.a) { p.a = null; analyse([p]); } });
+      else if (p.a && !p.reTh) { p.reTh = true; p.a = null; analyse([p]); }
+    }, function () { p.loadingT = false; if (p.a && !p.reTh) { p.reTh = true; p.a = null; analyse([p]); } });
 }
 
 /* ---------------- personnes : reconnaissance des visages (face-api, sans internet) ---------------- */
