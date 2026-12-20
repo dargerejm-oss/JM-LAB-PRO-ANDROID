@@ -81,23 +81,24 @@ function plusRecente(a, b) {
   for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); }
   return false;
 }
-async function verifierMiseAJour() {
-  if (!app.isPackaged || !win) return;
-  const r = await fetch(DEPOT_RP + 'version.json', {cache: 'no-store'});
-  if (!r.ok) return;
-  const v = String((await r.json()).version || '');
-  if (!v || !plusRecente(v, app.getVersion())) return;
+// numero de la version publiee, si elle est plus recente que celle installee (sinon null)
+async function miseAJourDispo() {
+  if (!app.isPackaged) return null;
+  try {
+    const r = await fetch(DEPOT_RP + 'version.json', {cache: 'no-store'});
+    if (!r.ok) return null;
+    const v = String((await r.json()).version || '');
+    return v && plusRecente(v, app.getVersion()) ? v : null;
+  } catch (e) { return null; }
+}
+let telechargementEnCours = false;
+// telecharge la version v et lance son installateur (version d'essai ou complete selon l'installation)
+async function installerMiseAJour(v) {
+  if (!win || telechargementEnCours) return;
+  telechargementEnCours = true;
   const essai = joursEssai() !== null;
   const portable = !!process.env.PORTABLE_EXECUTABLE_FILE;
-  const choix = await dialog.showMessageBox(win, {
-    type: 'info', title: 'Regard Pur', buttons: ['Installer maintenant', 'Plus tard'], defaultId: 0, cancelId: 1,
-    message: `Nouvelle version ${v} disponible`,
-    detail: portable
-      ? 'Touche « Installer maintenant » : la nouvelle version (fichier ZIP) se télécharge dans ton navigateur. Tes photos ne bougent pas.'
-      : 'Touche « Installer maintenant » : elle se télécharge, puis l\'installation démarre et Regard Pur se ferme. Tes photos et tes séances ne bougent pas.'
-  });
-  if (choix.response !== 0) return;
-  if (portable) { shell.openExternal(DEPOT_RP + (essai ? 'RegardPur_Essai_30_jours.zip' : 'RegardPur.zip')); return; }
+  if (portable) { telechargementEnCours = false; shell.openExternal(DEPOT_RP + (essai ? 'RegardPur_Essai_30_jours.zip' : 'RegardPur.zip')); return; }
   const nom = essai ? 'RegardPur_Essai_30_jours_Installation.exe' : 'RegardPur_Installation.exe';
   const dest = path.join(app.getPath('temp'), nom);
   const titreAvant = win.getTitle();
@@ -132,8 +133,27 @@ async function verifierMiseAJour() {
     dialog.showMessageBox(win, {type: 'warning', title: 'Regard Pur', buttons: ['Ouvrir la page', 'Fermer'], message: 'La mise à jour n\'a pas pu se télécharger',
       detail: 'Tu peux la télécharger toi-même : le bouton ouvre le lien dans ton navigateur.'})
       .then(c => { if (c.response === 0) shell.openExternal(DEPOT_RP + nom); });
+  } finally {
+    telechargementEnCours = false;
   }
 }
+// au demarrage : la fenetre de proposition (si une version plus recente existe)
+async function verifierMiseAJour() {
+  const v = await miseAJourDispo();
+  if (!v || !win) return;
+  const portable = !!process.env.PORTABLE_EXECUTABLE_FILE;
+  const choix = await dialog.showMessageBox(win, {
+    type: 'info', title: 'Regard Pur', buttons: ['Installer maintenant', 'Plus tard'], defaultId: 0, cancelId: 1,
+    message: `Nouvelle version ${v} disponible`,
+    detail: portable
+      ? 'Touche « Installer maintenant » : la nouvelle version (fichier ZIP) se télécharge dans ton navigateur. Tes photos ne bougent pas.'
+      : 'Touche « Installer maintenant » : elle se télécharge, puis l\'installation démarre et Regard Pur se ferme. Tes photos et tes séances ne bougent pas.'
+  });
+  if (choix.response !== 0) return;
+  await installerMiseAJour(v);
+}
+ipcMain.handle('miseAJourDispo', () => miseAJourDispo());
+ipcMain.handle('installerMiseAJour', (e, v) => installerMiseAJour(v));
 app.on('window-all-closed', () => app.quit());
 
 async function walk(dir, out, depth) {

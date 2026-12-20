@@ -2607,10 +2607,13 @@ $("bApropos").onclick = async function () {
   var b = window.RP_BUILD || {version: "?", date: "inconnue"}, off = null;
   try { if (window.RPNative && RPNative.versionOfficielle) off = await RPNative.versionOfficielle(); } catch (e) {}
   var etat = !off ? "<p>Impossible de vérifier la dernière version publiée (pas de connexion ?).</p>"
-    : cmpVer(off, b.version) > 0 ? "<p style='color:#e0a040'><b>Nouvelle version " + esc(off) + " disponible</b> sur la page officielle.</p>"
+    : cmpVer(off, b.version) > 0 ? "<p style='color:#e0a040'><b>Nouvelle version " + esc(off) + " disponible.</b></p>"
     : cmpVer(off, b.version) < 0 ? "<p style='color:#5aa2ff'>Cette version (" + esc(b.version) + ") est plus récente que la version publiée (" + esc(off) + ").</p>"
     : "<p style='color:#5fd068'><b>Tu as la dernière version publiée</b> (" + esc(off) + ").</p>";
-  dialog("<h3>Regard Pur</h3><p>Version <b>" + esc(b.version) + "</b></p><p>Fabriquée le <b>" + esc(b.date) + "</b></p>" + etat + "<div style='text-align:right;margin-top:12px'><button data-c='fermer'>Fermer</button></div>");
+  var plus = off && cmpVer(off, b.version) > 0;
+  dialog("<h3>Regard Pur</h3><p>Version <b>" + esc(b.version) + "</b></p><p>Fabriquée le <b>" + esc(b.date) + "</b></p>" + etat +
+    "<div style='text-align:right;margin-top:12px'>" + (plus ? "<button data-c='installer'><b>Installer la version " + esc(off) + "</b></button> " : "") + "<button data-c='fermer'>Fermer</button></div>",
+    function (c) { if (c === "installer" && plus && window.RPNative) RPNative.installerMiseAJour(off); });
 };
 $("dlg").addEventListener("click", function (e) {
   if (e.target === $("dlg")) { closeDialog(); return; }
@@ -2908,3 +2911,20 @@ setTab("trier");
 updLearn();
 window.__rp = {jobTest: function (o) { AIJ = o; jobRender(); }, S: S, score: score, reasons: reasons, autoCull: autoCull, load: load, devStyle: devStyle, pool: function () { return pool; }, rpPreview: rpPreview, developOne: developOne, fixPhoto: fixPhoto, devShow: devShow}; window.__rp_full = function () { return full; };
 })();
+
+/* bande de mise a jour : visible tant qu'une version plus recente existe (verifie au demarrage, puis toutes les 6 h) */
+function verifMajBande() {
+  if (!window.RPNative || !RPNative.miseAJourDispo) return;
+  RPNative.miseAJourDispo().then(function (v) {
+    var bar = $("majBar"); if (!bar) return;
+    if (!v) { bar.hidden = true; return; }
+    $("majTxt").textContent = "Nouvelle version " + v + " disponible : cliquez ici pour l'installer";
+    bar.dataset.v = v; bar.hidden = false;
+  }).catch(function () {});
+}
+$("majBar").addEventListener("click", function (e) {
+  if (e.target.id === "majClose") { $("majBar").hidden = true; return; }
+  var v = $("majBar").dataset.v; if (v && window.RPNative) RPNative.installerMiseAJour(v);
+});
+setTimeout(verifMajBande, 8000);
+setInterval(verifMajBande, 6 * 3600 * 1000);
