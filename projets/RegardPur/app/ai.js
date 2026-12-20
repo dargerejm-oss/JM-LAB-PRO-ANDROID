@@ -5,8 +5,8 @@ let ort = null, DIR = null;
 const S = {}, FILES = {naf: 'deblurring_nafnet.onnx', esr: 'realesr-general-x4v3.onnx', esrd: 'realesr-general-wdn-x4v3.onnx', scu: 'scunet_color_real_psnr.onnx', gfp: 'gfpgan_v14.onnx'};
 // NAFNet : morceaux de 512 (384 minimum), multiples de 16 (4 reductions) ; ordre des couleurs BGR (modele OpenCV)
 // Real-ESRGAN : morceaux de 192, sortie x4
-const CFG = {naf: {tile: 512, ov: 32, scale: 1, mult: 16, min: 384, bgr: true}, esr: {tile: 192, ov: 12, scale: 4, mult: 1, min: 0, bgr: false}, esrd: {tile: 192, ov: 12, scale: 4, mult: 1, min: 0, bgr: false},
-  scu: {tile: 224, ov: 16, scale: 1, mult: 1, min: 256, bgr: false}, gfp: {tile: 512, ov: 0, scale: 1, mult: 1, min: 512, bgr: false, pm1: true}};
+const CFG = {naf: {tile: 512, ov: 48, scale: 1, mult: 16, min: 384, bgr: true}, esr: {tile: 192, ov: 24, scale: 4, mult: 1, min: 0, bgr: false}, esrd: {tile: 192, ov: 24, scale: 4, mult: 1, min: 0, bgr: false},
+  scu: {tile: 224, ov: 24, scale: 1, mult: 1, min: 256, bgr: false}, gfp: {tile: 512, ov: 0, scale: 1, mult: 1, min: 512, bgr: false, pm1: true}};
 // SCUNet : morceaux fixes de 256 (224 + marges) ; GFPGAN : un visage aligne de 512, valeurs de -1 a 1
 
 function init(app) {
@@ -43,10 +43,19 @@ async function run(m, rgba, w, h, tw, th, prog) {
     } }
     const r = await s.run({[s.inputNames[0]]: new ort.Tensor('float32', inp, [1, 3, ih, iw])}), out = r[s.outputNames[0]].data;
     const ow = iw * sc, on = ow * ih * sc, cR = C.bgr ? 2 : 0, cB = C.bgr ? 0 : 2;
-    // on ne garde que le coeur du morceau (sans la marge) et on le range dans l'image finale
-    for (let y = y0 * sc; y < y1 * sc; y++) { const ly = y - iy0 * sc, dy = Math.min(th - 1, Math.floor(y * fy)); for (let x = x0 * sc; x < x1 * sc; x++) {
-      const lx = x - ix0 * sc, q = ly * ow + lx, d = dy * tw + Math.min(tw - 1, Math.floor(x * fx));
-      acc[d * 3] += out[cR * on + q]; acc[d * 3 + 1] += out[on + q]; acc[d * 3 + 2] += out[cB * on + q]; cnt[d]++;
+    // Fondu : chaque morceau compte d'autant plus que le pixel est loin de sa bordure (la marge est peu fiable).
+    // Les bords de l'image (sans voisin) ne sont pas adoucis. La moyenne pondérée supprime les coutures.
+    const M = O * sc, xa = Math.max(0, (x0 - O) * sc), xb = Math.min(w * sc, (x1 + O) * sc);
+    const ya = Math.max(0, (y0 - O) * sc), yb = Math.min(h * sc, (y1 + O) * sc);
+    const poids = (v, lo, hi, bordGauche, bordDroit) => {
+      let f = 1;
+      if (bordGauche) f = Math.min(f, Math.max(0, Math.min(1, (v - lo + 0.5) / M)));
+      if (bordDroit) f = Math.min(f, Math.max(0, Math.min(1, (hi - v - 0.5) / M)));
+      return Math.max(f, 1e-3);
+    };
+    for (let y = ya; y < yb; y++) { const ly = y - iy0 * sc, dy = Math.min(th - 1, Math.floor(y * fy)), wy = poids(y, (y0 - O) * sc, (y1 + O) * sc, y0 > 0, y1 < h); for (let x = xa; x < xb; x++) {
+      const lx = x - ix0 * sc, q = ly * ow + lx, d = dy * tw + Math.min(tw - 1, Math.floor(x * fx)), wt = wy * poids(x, (x0 - O) * sc, (x1 + O) * sc, x0 > 0, x1 < w);
+      acc[d * 3] += wt * out[cR * on + q]; acc[d * 3 + 1] += wt * out[on + q]; acc[d * 3 + 2] += wt * out[cB * on + q]; cnt[d] += wt;
     } }
     done++; if (prog) prog(done / tot, ep);
   }
