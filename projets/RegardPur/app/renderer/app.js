@@ -987,20 +987,21 @@ function autoCull() {
 function autoBoucle() {
   if (S.analysing) { toast("Attendez la fin de l'analyse…"); return; }
   rescore();
-  var SEUIL = 77, defauts = /tourn|coupé|Netteté|bougé|Yeux|Très sombre|Très surexposée|Fond très/, rejetees = [], gardees = [];
+  var SEUIL = 77, SEUIL_NIMA = 65, defauts = /tourn|coupé|Netteté|bougé|Yeux|Très sombre|Très surexposée|Fond très/, rejetees = [], gardees = [];
   S.photos.forEach(function (p) { if (p.a && (!p.status || p.auto)) rejetees.push(p); });
   pushUndo(rejetees);
   var nX = 0, nP = 0;
   rejetees.forEach(function (p) {
     var w = p.why, g = p.g >= 0 ? S.groups[p.g] : null;
-    var raison = p.score < SEUIL || w.rej.length || w.warn.some(function (t) { return defauts.test(t); })
+    var ae = aesScore(p.a), nimaBas = ae != null && ae < SEUIL_NIMA; // œil artistique (NIMA) sous 65 %, si déjà calculé
+    var raison = p.score < SEUIL || nimaBas || w.rej.length || w.warn.some(function (t) { return defauts.test(t); })
       || (p.dup >= 0 && !p.dupOrig) || (g && !p.best);
     if (raison) { p.status = "X"; p.auto = true; nX++; }
     else if (p.score >= SEUIL) { p.status = "P"; p.auto = true; nP++; gardees.push(p); }
     updCard(p);
   });
   refresh(); saveSoon();
-  toast(nX + " photo" + (nX > 1 ? "s" : "") + " rejetée" + (nX > 1 ? "s" : "") + " (sous " + SEUIL + " % ou défauts), " + nP + " gardée" + (nP > 1 ? "s" : "") + " : correction en cours.", 5000);
+  toast(nX + " photo" + (nX > 1 ? "s" : "") + " rejetée" + (nX > 1 ? "s" : "") + " (sous " + SEUIL + " %, œil artistique sous " + SEUIL_NIMA + " % ou défauts), " + nP + " gardée" + (nP > 1 ? "s" : "") + " : correction en cours.", 5000);
   if (gardees.length) fixRun(gardees);
 }
 $("bBoucle").onclick = function () { autoBoucle(); };
