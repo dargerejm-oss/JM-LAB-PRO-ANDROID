@@ -1462,6 +1462,127 @@ $("dvFix").onclick = function () { fixRun(fixTargets()); };
 $("bUndoFix").onclick = function () { fixUndo(fixTargets()); };
 $("dvUndoFix").onclick = function () { fixUndo(fixTargets()); };
 
+/* ---------------- « Corriger tout (guidé) » : rejetées et « à voir » → correction auto → vérification photo par photo
+   → remplacement (l'original part dans la Corbeille Windows) → nouvelle notation (rouge / vert) ---------------- */
+var WIZ = {list: [], i: 0, urls: [], after: []};
+function wizUrls() { WIZ.urls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) {} }); WIZ.urls = []; }
+function wizBlob(bytes) { var u = URL.createObjectURL(new Blob([bytes], {type: "image/jpeg"})); WIZ.urls.push(u); return u; }
+function wizEnd(msg) {
+  WIZ.list.forEach(function (p) { p.wizJpg = null; }); wizUrls(); WIZ.list = []; WIZ.i = 0;
+  closeDialog(); saveSoon(); if (msg) toast(msg, 9000);
+}
+function wizStart() {
+  if (!N || !S.photos.length) { toast("Ouvrez d'abord un dossier de photos."); return; }
+  if (S.analysing) { toast("Attendez la fin de l'analyse des photos."); return; }
+  var L = S.photos.filter(function (p) { return p.status !== "P" && p.a; });
+  if (!L.length) { toast("Toutes les photos sont déjà gardées : rien à corriger."); return; }
+  var nX = L.filter(function (p) { return p.status === "X"; }).length;
+  dialog("<h3>Corriger tout</h3><p><b>" + L.length + "</b> photo(s) à corriger : " + nX + " rejetée(s) et " + (L.length - nX) + " « à voir ».</p>" +
+    "<p class='small'>Regard Pur applique seulement les corrections liées aux défauts de chaque photo. Vous validez ensuite chaque correction. Les originaux ne sont remplacés qu'après votre accord, et partent dans la Corbeille Windows.</p>" +
+    "<div class='row'><button data-c='no'>Fermer</button><button data-c='lance' class='pri'>Lancer la correction</button></div>",
+    function (c) { if (c === "lance") wizRun(L); });
+}
+async function wizRun(L) {
+  L.forEach(function (p) { p.wizBefore = p.status || ""; });
+  dialog("<h3>Correction automatique…</h3><p class='small'>Les photos sont corrigées une par une. Patientez.</p>", null);
+  await fixRun(L);
+  var V = L.filter(function (p) { return p.dev && p.dev.fix && p.dev.fix.length; });
+  if (!V.length) { wizEnd("Aucun problème corrigeable : rien à vérifier."); return; }
+  WIZ.list = V; WIZ.i = 0; WIZ.after = [];
+  wizShow();
+}
+async function wizCorrected(p) {
+  if (p.wizJpg) return p.wizJpg;
+  var st = edited(p) ? devStyle(p) : null; if (!st) return null;
+  try { if (p.raw && !p.rawDev) await rawEnsure(p); p.wizJpg = await developOne(p, st); } catch (e) { p.wizJpg = null; }
+  return p.wizJpg;
+}
+async function wizShow() {
+  wizUrls();
+  if (WIZ.i >= WIZ.list.length) return wizConfirm();
+  var p = WIZ.list[WIZ.i], n = WIZ.i + 1, tot = WIZ.list.length;
+  dialog("<h3>Vérification " + n + " / " + tot + "</h3><p class='small'>" + esc(p.name) + " · chargement des deux versions…</p>", null);
+  var o = await fullUrl(p).catch(function () { return p.thumbUrl; });
+  var cb = await wizCorrected(p);
+  var c = cb ? wizBlob(cb) : null;
+  if (WIZ.list[WIZ.i] !== p) return; // l'utilisateur a changé d'étape entre-temps
+  var fix = (p.dev && p.dev.fix || []).join(", ");
+  dialog("<h3>Vérification " + n + " / " + tot + " · " + esc(p.name) + "</h3>" +
+    "<div class='wizCmp'><figure><figcaption>Avant (original)</figcaption><img src='" + o + "'></figure>" +
+    (c ? "<figure><figcaption>Après (corrigée)</figcaption><img src='" + c + "'></figure>" : "<p class='small'>Pas de changement visible pour cette photo.</p>") + "</div>" +
+    "<p class='small'>Corrections : " + esc(fix || "aucune") + "</p>" +
+    "<div class='row'><button data-c='stop'>Arrêter ici</button><button data-c='non'>Refuser (garder l'original)</button><button data-c='ok' class='pri'>Valider la correction</button></div>",
+    wizAnswer);
+}
+function wizAnswer(c) {
+  var p = WIZ.list[WIZ.i];
+  if (c === "stop") { // les photos non vérifiées reviennent à leur état d'origine
+    WIZ.list.slice(WIZ.i).forEach(function (q) { if (!q.wizOk) fixUndo([q]); });
+    WIZ.list = WIZ.list.slice(0, WIZ.i); return wizConfirm();
+  }
+  if (c === "ok") p.wizOk = true;
+  else if (c === "non") { p.wizOk = false; fixUndo([p]); }
+  else return;
+  WIZ.i++; wizShow();
+}
+function wizConfirm() {
+  wizUrls();
+  var ok = WIZ.list.filter(function (p) { return p.wizOk && p.wizJpg; });
+  if (!ok.length) { wizEnd("Aucune correction validée : vos originaux n'ont pas été touchés."); return; }
+  dialog("<h3>Remplacer les originaux ?</h3><p><b>" + ok.length + "</b> photo(s) corrigée(s) validée(s) remplacent leur original.</p>" +
+    "<p class='small'>Chaque original part dans la <b>Corbeille Windows</b> : vous pourrez le récupérer. Les autres photos ne changent pas.</p>" +
+    "<div class='row'><button data-c='no'>Annuler</button><button data-c='yes' class='pri'>Remplacer et refaire la notation</button></div>",
+    function (c) { if (c === "yes") wizReplace(ok); else wizEnd("Rien n'a été remplacé. Les corrections validées restent visibles dans Regard Pur."); });
+}
+async function wizReplace(L) {
+  dialog("<h3>Remplacement en cours…</h3><p id='wizP' class='small'>0 / " + L.length + "</p>", null);
+  var done = [], err = 0;
+  for (var i = 0; i < L.length; i++) {
+    var p = L[i];
+    try {
+      var dir = p.path.replace(/[\\\/][^\\\/]*$/, ""), base = p.name.replace(/\.[^.]+$/, ""), np = join(dir, base + ".jpg");
+      await N.trash(p.path);                 // l'original part à la Corbeille Windows
+      await N.writeBin(np, p.wizJpg);        // la version corrigée prend sa place
+      p.path = np; p.name = base + ".jpg";
+      p.thumbUrl = URL.createObjectURL(new Blob([p.wizJpg], {type: "image/jpeg"})); p.editThumb = null; // la vignette reste (pas dans WIZ.urls) p.raw = false; p.rawDev = null;
+      p.dev = null; p.adj = null; p.ret = null; p.ai = null; p.heals = null; p.rot = null; p.fixSnap = null;
+      p.status = ""; p.auto = false; p.a = null; p.wizJpg = null;
+      full.cache.delete(p.id); updCard(p); done.push(p);
+    } catch (e) { err++; }
+    var el = $("wizP"); if (el) el.textContent = (i + 1) + " / " + L.length;
+  }
+  WIZ.after = done; WIZ.err = err;
+  wizRetest(done);
+}
+function wizRetest(L) {
+  dialog("<h3>Nouvelle notation…</h3><p id='wizP' class='small'>Analyse des photos corrigées.</p>", null);
+  // seules les photos remplacees sont analysees de nouveau
+  L.forEach(function (p) { p.a = null; }); analyse(L);
+  var t0 = Date.now();
+  var timer = setInterval(function () {
+    var left = L.filter(function (p) { return !p.a; }).length;
+    if (!left || Date.now() - t0 > 600000) {
+      clearInterval(timer);
+      autoCull(); // même règle que « Tri auto » : garder / rejeter / à voir
+      wizResult(L);
+    } else { var el = $("wizP"); if (el) el.textContent = "Il reste " + left + " photo(s) à analyser…"; }
+  }, 800);
+}
+function wizResult(L) {
+  var green = L.filter(function (p) { return p.status === "P"; }).length;
+  var red = L.filter(function (p) { return p.status === "X"; }).length;
+  var rest = L.length - green - red;
+  var wasRed = L.filter(function (p) { return p.wizBefore === "X"; }).length;
+  dialog("<h3>Résultat</h3>" +
+    "<p><b>" + green + "</b> photo(s) gardée(s) (vert) · <b>" + red + "</b> rejetée(s) (rouge) · <b>" + rest + "</b> à voir.</p>" +
+    "<p class='small'>Avant la correction, " + wasRed + " de ces photos étaient rejetées.</p>" +
+    (WIZ.err ? "<p class='small' style='color:#c00'>" + WIZ.err + " photo(s) n'ont pas pu être remplacées (l'original est resté en place ou dans la Corbeille).</p>" : "") +
+    "<p class='small'>Les originaux remplacés sont dans la Corbeille Windows si vous voulez revenir en arrière.</p>" +
+    "<div class='row'><button data-c='ok' class='pri'>Terminer</button></div>", null);
+  WIZ.list = []; WIZ.after = []; wizUrls(); refresh(false); drawFilters(); saveSoon(); updUndoFix();
+}
+$("bWiz").onclick = wizStart;
+
 /* courbe : points a tirer */
 var CRV = {pts: null, drag: -1, ch: "m"};
 function crvLut(pts) { pts = pts.slice().sort(function (a, b) { return a[0] - b[0]; }); var L = []; for (var v = 0; v < 256; v++) { var k = 0; while (k < pts.length - 2 && v > pts[k + 1][0]) k++; var a = pts[k], b = pts[k + 1], t = Math.max(0, Math.min(1, (v - a[0]) / Math.max(1, b[0] - a[0]))), t2 = t * t * (3 - 2 * t); L.push(a[1] + (b[1] - a[1]) * (t * 0.5 + t2 * 0.5)); } return L; }

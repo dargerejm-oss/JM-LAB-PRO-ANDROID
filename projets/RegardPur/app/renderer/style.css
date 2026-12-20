@@ -425,3 +425,9 @@ body.jobOn #toast{bottom:74px}
 .ruleBox{border:1px solid #333;border-radius:10px;padding:10px;margin:8px 0;background:#15181d}
 .ruleTitle{font-weight:700;color:#d4af37;margin-bottom:6px}
 .ruleBtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+
+/* parcours « Corriger tout (guidé) » : avant / apres cote a cote */
+.wizCmp{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.wizCmp figure{margin:0;text-align:center}
+.wizCmp figcaption{font-size:13px;color:var(--muted,#aaa);margin-bottom:4px}
+.wizCmp img{max-width:46vw;max-height:58vh;border-radius:6px;display:block}
