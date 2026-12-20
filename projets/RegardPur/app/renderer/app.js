@@ -1542,16 +1542,31 @@ function wizConfirm() {
     "<div class='row'><button data-c='no'>Annuler</button><button data-c='yes' class='pri'>Remplacer et refaire la notation</button></div>",
     function (c) { if (c === "yes") wizReplace(ok); else wizEnd("Rien n'a été remplacé. Les corrections validées restent visibles dans Regard Pur."); });
 }
+// nom libre pour la version corrigee : IMG.jpg ; si ce nom existe deja (autre fichier, ou meme nom en majuscules sous Windows),
+// IMG_corrigee.jpg, puis IMG_corrigee_2.jpg...  L'original lui-meme ne compte pas (il part a la Corbeille juste apres)
+async function wizExists(path) { try { return !!(await N.readHead(path, 1)); } catch (e) { return false; } }
+async function wizFreeName(dir, base, origPath) {
+  var names = [base + ".jpg"];
+  for (var k = 1; k < 50; k++) names.push(base + "_corrigee" + (k > 1 ? "_" + k : "") + ".jpg");
+  for (var i = 0; i < names.length; i++) {
+    var cand = join(dir, names[i]);
+    if (cand.toLowerCase() === origPath.toLowerCase()) return cand; // c'est deja le nom de l'original : il va a la Corbeille
+    if (!(await wizExists(cand))) return cand;
+  }
+  throw new Error("aucun nom libre");
+}
 async function wizReplace(L) {
   dialog("<h3>Remplacement en cours…</h3><p id='wizP' class='small'>0 / " + L.length + "</p>", null);
   var done = [], err = 0;
   for (var i = 0; i < L.length; i++) {
     var p = L[i];
     try {
-      var dir = p.path.replace(/[\\\/][^\\\/]*$/, ""), base = p.name.replace(/\.[^.]+$/, ""), np = join(dir, base + ".jpg");
+      var dir = p.path.replace(/[\\\/][^\\\/]*$/, ""), base = p.name.replace(/\.[^.]+$/, "");
+      // nom de la version corrigee : meme nom en .jpg ; si un AUTRE fichier porte deja ce nom (ex. RAW + JPEG), on ne l'ecrase pas
+      var np = await wizFreeName(dir, base, p.path);
       await N.trash(p.path);                 // l'original part à la Corbeille Windows
       await N.writeBin(np, p.wizJpg);        // la version corrigée prend sa place
-      p.path = np; p.name = base + ".jpg";
+      p.path = np; p.name = np.split(/[\\\/]/).pop();
       p.thumbUrl = URL.createObjectURL(new Blob([p.wizJpg], {type: "image/jpeg"})); p.editThumb = null; // la vignette reste (pas dans WIZ.urls) p.raw = false; p.rawDev = null;
       p.dev = null; p.adj = null; p.ret = null; p.ai = null; p.heals = null; p.rot = null; p.fixSnap = null;
       p.status = ""; p.auto = false; p.a = null; p.wizJpg = null;
