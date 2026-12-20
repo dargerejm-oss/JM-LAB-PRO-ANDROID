@@ -984,25 +984,33 @@ function autoCull() {
 
 /* boucle automatique : rejette rafales, doublons, sous 77, flous, mal exposees, cadrage coupe, yeux fermes, visages tournes ;
    corrige ensuite les photos gardees. Les choix faits a la main ne sont jamais changes. Rien n'est efface du disque. */
-function autoBoucle() {
+async function autoBoucle() {
   if (S.analysing) { toast("Attendez la fin de l'analyse…"); return; }
   rescore();
   var SEUIL = 77, SEUIL_NIMA = 65, defauts = /tourn|coupé|Netteté|bougé|Yeux|Très sombre|Très surexposée|Fond très/, rejetees = [], gardees = [];
   S.photos.forEach(function (p) { if (p.a && (!p.status || p.auto)) rejetees.push(p); });
   pushUndo(rejetees);
+  // barre de progression visible pendant le tri
+  S.analysing = true; S.jobOp = "Boucle automatique"; S.jobPh = "tri des photos"; totalN = Math.max(1, rejetees.length); doneN = 0; S.t0 = Date.now(); prog(); $("progTxt").textContent = "Tri…";
   var nX = 0, nP = 0;
-  rejetees.forEach(function (p) {
+  rejetees.forEach(function (p, i) {
     var w = p.why, g = p.g >= 0 ? S.groups[p.g] : null;
-    var ae = aesScore(p.a), nimaBas = ae != null && ae < SEUIL_NIMA; // œil artistique (NIMA) sous 65 %, si déjà calculé
+    var ae = aesScore(p.a), nimaBas = ae != null && ae < SEUIL_NIMA;
     var raison = p.score < SEUIL || nimaBas || w.rej.length || w.warn.some(function (t) { return defauts.test(t); })
       || (p.dup >= 0 && !p.dupOrig) || (g && !p.best);
     if (raison) { p.status = "X"; p.auto = true; nX++; }
     else if (p.score >= SEUIL) { p.status = "P"; p.auto = true; nP++; gardees.push(p); }
-    updCard(p);
+    updCard(p); doneN = i + 1;
   });
   refresh(); saveSoon();
-  toast(nX + " photo" + (nX > 1 ? "s" : "") + " rejetée" + (nX > 1 ? "s" : "") + " (sous " + SEUIL + " %, œil artistique sous " + SEUIL_NIMA + " % ou défauts), " + nP + " gardée" + (nP > 1 ? "s" : "") + " : correction en cours.", 5000);
-  if (gardees.length) fixRun(gardees);
+  S.analysing = false; prog();
+  if (!gardees.length) { toast("Aucune photo à garder : " + nX + " rejetée" + (nX > 1 ? "s" : "") + ".", 6000); return; }
+  toast(nX + " rejetée" + (nX > 1 ? "s" : "") + ", " + nP + " gardée" + (nP > 1 ? "s" : "") + " : corrections puis exports.", 5000);
+  // corrections automatiques des gardées, puis export direct (sans passer par l'écran Exporter)
+  S.analysing = true; S.jobOp = "Boucle automatique"; S.jobPh = "corrections des photos gardées"; totalN = gardees.length; doneN = 0; S.t0 = Date.now(); prog(); $("progTxt").textContent = "Corrections…";
+  await fixRun(gardees);
+  S.analysing = false; prog();
+  await doExport(true);
 }
 $("bBoucle").onclick = function () { autoBoucle(); };
 /* ---------------- panneau de droite ---------------- */
@@ -2324,9 +2332,9 @@ function openExport() {
     "<p class='small' style='margin-top:14px'>Pour créer un Book, un PDF, une page web, un diaporama vidéo ou une galerie client : étape <b>④ Supports</b>.</p></div>";
   renderWire();
 }
-async function doExport() {
-  if (AI.busy && !confirm("L'IA est encore en train de corriger des photos.\nLes photos qu'elle n'a pas encore traitées seront exportées sans la correction IA.\n\nOK = exporter quand même · Annuler = attendre la fin (barre en bas)")) return;
-  var w = document.querySelector("input[name=eW]:checked").value, minS = +$("eS").value, move = $("eA").value === "move", eDv = ($("eD").value || "Retenues").trim(), absD = isAbs(eDv), sub = absD ? eDv : eDv.replace(/[\\\/:*?"<>|]/g, "_"), rej = $("eRej").checked, xmp = $("eX").checked;
+async function doExport(auto) {
+  if (!auto && AI.busy && !confirm("L'IA est encore en train de corriger des photos.\nLes photos qu'elle n'a pas encore traitées seront exportées sans la correction IA.\n\nOK = exporter quand même · Annuler = attendre la fin (barre en bas)")) return;
+  var w = auto ? "P" : document.querySelector("input[name=eW]:checked").value, minS = +$("eS").value, move = $("eA").value === "move", eDv = ($("eD").value || "Retenues").trim(), absD = isAbs(eDv), sub = absD ? eDv : eDv.replace(/[\\\/:*?"<>|]/g, "_"), rej = !auto && $("eRej").checked, xmp = $("eX").checked;
   var pick = S.photos.filter(function (p) { return w === "P" ? p.status === "P" : w === "PT" ? p.status !== "X" : w === "R" ? edited(p) : w === "sel" ? S.sel.has(p.id) : p.stars >= minS; });
   var rejs = rej ? S.photos.filter(function (p) { return p.status === "X"; }) : [];
   var style = renderRead(), withOrig = !!REND.orig;
