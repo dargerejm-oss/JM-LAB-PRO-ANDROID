@@ -1,5 +1,6 @@
 // Regard Pur - partie PC (fenetre, acces aux dossiers et aux fichiers)
 const {app, BrowserWindow, ipcMain, dialog, shell, Menu, protocol} = require('electron');
+const {spawn} = require('child_process');
 const fs = require('fs'), fsp = fs.promises, path = require('path'), AI = require('./ai');
 
 const HEIC = new Set(['.heic', '.heif', '.hif']);
@@ -93,7 +94,7 @@ async function miseAJourDispo() {
 }
 let telechargementEnCours = false;
 // telecharge la version v et lance son installateur (version d'essai ou complete selon l'installation)
-async function installerMiseAJour(v) {
+async function installerMiseAJour(v, silencieux) {
   if (!win || telechargementEnCours) return;
   telechargementEnCours = true;
   const essai = joursEssai() !== null;
@@ -122,6 +123,13 @@ async function installerMiseAJour(v) {
     await new Promise((ok, ko) => { out.end(ok); out.on('error', ko); });
     if (total && fs.statSync(dest).size !== total) throw new Error('fichier incomplet');
     win.setProgressBar(-1); win.setTitle(titreAvant);
+    if (silencieux) {
+      // installation automatique : l'installateur tourne sans fenetre (/S), puis Regard Pur se ferme
+      win.setProgressBar(-1); win.setTitle(titreAvant);
+      spawn(dest, ['/S'], {detached: true, stdio: 'ignore'}).unref();
+      setTimeout(() => app.quit(), 1500);
+      return;
+    }
     await dialog.showMessageBox(win, {type: 'info', title: 'Regard Pur', buttons: ['OK'], message: 'Mise à jour téléchargée',
       detail: 'L\'installation va démarrer et Regard Pur va se fermer. Garde le même dossier d\'installation.'});
     const err = await shell.openPath(dest);
@@ -138,9 +146,12 @@ async function installerMiseAJour(v) {
   }
 }
 // au demarrage : la fenetre de proposition (si une version plus recente existe)
+// installation automatique (sans clic) quand une version plus recente est publiee
+const INSTALLATION_AUTO = true;
 async function verifierMiseAJour() {
   const v = await miseAJourDispo();
   if (!v || !win) return;
+  if (INSTALLATION_AUTO && !process.env.PORTABLE_EXECUTABLE_FILE) { await installerMiseAJour(v, true); return; }
   const portable = !!process.env.PORTABLE_EXECUTABLE_FILE;
   const choix = await dialog.showMessageBox(win, {
     type: 'info', title: 'Regard Pur', buttons: ['Installer maintenant', 'Plus tard'], defaultId: 0, cancelId: 1,
