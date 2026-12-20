@@ -781,7 +781,7 @@ function fnOf(k) {
   var f = FILTERS.concat(ISSUES).filter(function (x) { return x[0] === k; })[0]; return f ? f[2] : FILTERS[0][2]; }
 function updMinInfo() {
   var m = minScoreVal(), n = S.photos.filter(function (p) { return (p.score || 0) >= m; }).length, e = $("sMinInfo");
-  if (e) e.innerHTML = "<b>" + n + " photo(s)</b> ont un score d'au moins " + m + " sur 100 (sur " + S.photos.length + ").";
+  if (e) e.innerHTML = "<b>" + n + " photo(s)</b> ont un score d'au moins " + m + " sur 100 · <b>" + S.sel.size + "</b> sélectionnée(s).";
 }
 function drawFilters() {
   updMinInfo();
@@ -822,9 +822,9 @@ function updCard(p) {
   if (p.g >= 0 && $("cGroup").checked && p.best && S.openGroup !== p.g) { var gb = document.createElement("div"); gb.className = "grp"; gb.textContent = "▣ " + S.groups[p.g].length; gb.title = "Série : cliquez pour voir toutes les photos"; gb.dataset.g = p.g; im.appendChild(gb); }
   c.querySelector(".st").textContent = (p.client ? "♥ " : "") + (p.stars ? "★".repeat(p.stars) : "");
 }
-function minScoreVal() { if (!$("sMinOn") || !$("sMinOn").checked) return 0; var v = parseFloat(($("sMinScore") || {}).value); return isFinite(v) ? Math.max(0, Math.min(100, v)) : 0; }
+function minScoreVal() { var v = parseFloat(($("sMinScore") || {}).value); return isFinite(v) ? Math.max(0, Math.min(100, v)) : 0; }
 function computeView() {
-  var f = fnOf(S.filter), m = minScoreVal(), list = S.photos.filter(f).filter(function (p) { return (p.score || 0) >= m; }), sort = $("sSort").value;
+  var f = fnOf(S.filter), list = S.photos.filter(f), sort = $("sSort").value;
   if (sort === "score") list.sort(function (a, b) { return b.score - a.score || when(a) - when(b); });
   else if (sort === "name") list.sort(function (a, b) { return a.rel < b.rel ? -1 : 1; });
   else list.sort(function (a, b) { return when(a) - when(b) || (a.name < b.name ? -1 : 1); });
@@ -877,7 +877,8 @@ $("rSize").addEventListener("input", function () { $("grid").style.setProperty("
 try { var sz = localStorage.getItem("rp_size"); if (sz) { $("rSize").value = sz; $("grid").style.setProperty("--sz", sz + "px"); } var st = localStorage.getItem("rp_strict"); if (st) $("sStrict").value = st; } catch (e) {}
 $("sSort").addEventListener("change", function () { refresh(); });
 $("sMinScore").addEventListener("input", function () { refresh(); });
-$("sMinOn").addEventListener("change", function () { refresh(); });
+$("sMinOn") && $("sMinOn").addEventListener("change", function () { refresh(); });
+$("bSelScore").addEventListener("click", function () { var m = minScoreVal(), ids = S.photos.filter(function (p) { return (p.score || 0) >= m; }).map(function (p) { return p.id; }); S.sel = new Set(ids); S.photos.forEach(updCard); showPanel(); updMinInfo(); toast(ids.length + " photo(s) sélectionnée(s) (score d'au moins " + m + ")."); });
 $("sCat").addEventListener("change", function () { rescore(); refresh(); saveSoon(); });
 $("tClient").addEventListener("change", function () { saveSoon(); });
 $("cGroup").addEventListener("change", function () { S.openGroup = -1; refresh(); });
@@ -2072,8 +2073,8 @@ function openExport() {
       "<label class='opt'><input type='radio' name='eW' value='PT'><div><b>Tout sauf les rejetées</b> (" + nT + ")</div></label>" +
       "<label class='opt'><input type='radio' name='eW' value='R'><div><b>Seulement les photos corrigées ou retouchées</b> (" + nR + ")</div></label>" +
       "<label class='opt'><input type='radio' name='eW' value='S'><div><b>Avec au moins <select id='eS'><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select> étoile(s)</b> (" + nS + " avec étoiles)</div></label>" +
-      "<div style='display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px'><label class='ck'><input type='checkbox' id='eMinOn'> <b>Filtrer par score minimum</b></label> <input type='number' id='eMinS' min='0' max='100' step='1' value='0' style='width:80px' data-tip='Seules les photos dont le score est au-dessus de ce chiffre sont exportées. 0 = pas de limite'> sur 100</div>" +
-      "<div id='eCountInfo' class='small' style='margin-top:8px'><b>" + nP + " photo(s) seront exportées</b> (Les gardées, score minimum 0).</div>" +
+      "<label class='opt'><input type='radio' name='eW' value='sel'><div><b>La sélection</b> (" + S.sel.size + " photo(s) sélectionnée(s) dans la grille)</div></label>" +
+      "<div id='eCountInfo' class='small' style='margin-top:8px'><b>" + nP + " photo(s) seront exportées</b>.</div>" +
     "</div>" +
     "<div class='card2'><h3><i>2</i>Où ?</h3>" +
       "<div style='display:flex;gap:8px;align-items:center;flex-wrap:wrap'><select id='eA'><option value='copy'>Copier</option><option value='move'>Déplacer</option></select> dans <input type='text' id='eD' value='Retenues' style='flex:1;min-width:160px' data-tip='Un nom (sous-dossier du dossier des photos) ou un dossier choisi avec « Parcourir… »'> <button data-c='pickD' data-tip='Choisir ou créer le dossier dans l’explorateur Windows'>📂 Parcourir…</button></div>" +
@@ -2091,8 +2092,7 @@ function openExport() {
 async function doExport() {
   if (AI.busy && !confirm("L'IA est encore en train de corriger des photos.\nLes photos qu'elle n'a pas encore traitées seront exportées sans la correction IA.\n\nOK = exporter quand même · Annuler = attendre la fin (barre en bas)")) return;
   var w = document.querySelector("input[name=eW]:checked").value, minS = +$("eS").value, move = $("eA").value === "move", eDv = ($("eD").value || "Retenues").trim(), absD = isAbs(eDv), sub = absD ? eDv : eDv.replace(/[\\\/:*?"<>|]/g, "_"), rej = $("eRej").checked, xmp = $("eX").checked;
-  var minSc = $("eMinOn").checked ? Math.max(0, Math.min(100, parseFloat($("eMinS").value) || 0)) : 0;
-  var pick = S.photos.filter(function (p) { return (w === "P" ? p.status === "P" : w === "PT" ? p.status !== "X" : w === "R" ? edited(p) : p.stars >= minS) && (p.score || 0) >= minSc; });
+  var pick = S.photos.filter(function (p) { return w === "P" ? p.status === "P" : w === "PT" ? p.status !== "X" : w === "R" ? edited(p) : w === "sel" ? S.sel.has(p.id) : p.stars >= minS; });
   var rejs = rej ? S.photos.filter(function (p) { return p.status === "X"; }) : [];
   var style = renderRead(), withOrig = !!REND.orig;
   closeDialog();
@@ -2581,17 +2581,16 @@ $("bStyle").onclick = learnStyle;
 if (MYSTYLE) setTimeout(function () { $("styleInfo").textContent = "Style appris (" + MYSTYLE.n + " photos)"; }, 0);
 function dialog(html, cb) { $("dlgBox").innerHTML = html; $("dlg").classList.add("show"); dlgCb = cb || null; }
 function closeDialog() { $("dlg").classList.remove("show"); }
-// compteur de l'export : combien de photos partiront avec le choix et le score minimum actuels
+// compteur de l'export : combien de photos partiront avec le choix actuel
 function updExpCount() {
-  var box = $("eCountInfo"), w = document.querySelector("input[name=eW]:checked"), es = $("eS"), em = $("eMinS");
-  if (!box || !w || !es || !em) return;
-  var v = w.value, minS = +es.value, on = $("eMinOn") && $("eMinOn").checked, m = on ? Math.max(0, Math.min(100, parseFloat(em.value) || 0)) : 0;
-  var n = S.photos.filter(function (p) { return (v === "P" ? p.status === "P" : v === "PT" ? p.status !== "X" : v === "R" ? edited(p) : p.stars >= minS) && (p.score || 0) >= m; }).length;
-  box.innerHTML = "<b>" + n + " photo(s) seront exportées</b> sur " + S.photos.length + " (score minimum " + m + ").";
+  var box = $("eCountInfo"), w = document.querySelector("input[name=eW]:checked"), es = $("eS");
+  if (!box || !w || !es) return;
+  var v = w.value, minS = +es.value;
+  var n = S.photos.filter(function (p) { return v === "P" ? p.status === "P" : v === "PT" ? p.status !== "X" : v === "R" ? edited(p) : v === "sel" ? S.sel.has(p.id) : p.stars >= minS; }).length;
+  box.innerHTML = "<b>" + n + " photo(s) seront exportées</b> sur " + S.photos.length + ".";
 }
-document.addEventListener("input", function (e) { if (e.target && (e.target.id === "eMinS" || e.target.id === "eS")) updExpCount(); });
-document.addEventListener("change", function (e) { if (e.target && e.target.id === "eMinOn") updExpCount(); });
-document.addEventListener("change", function (e) { if (e.target && (e.target.name === "eW" || e.target.id === "eS" || e.target.id === "eMinS")) updExpCount(); });
+document.addEventListener("input", function (e) { if (e.target && e.target.id === "eS") updExpCount(); });
+document.addEventListener("change", function (e) { if (e.target && (e.target.name === "eW" || e.target.id === "eS")) updExpCount(); });
 function cmpVer(a, b) { var x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (var i = 0; i < Math.max(x.length, y.length); i++) { var d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; }
 $("bApropos").onclick = async function () {
   var b = window.RP_BUILD || {version: "?", date: "inconnue"}, off = null;
