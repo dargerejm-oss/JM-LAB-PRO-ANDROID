@@ -121,6 +121,7 @@ input[type=range]{accent-color:var(--gold);width:100%}
 #dlg{background:#000a;align-items:center;justify-content:center}
 .box{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:18px 20px;width:min(560px,92vw);max-height:88vh;overflow:auto}
 .box h3{margin:0 0 10px;color:var(--gold)}
+.box.fixe{min-height:min(480px,75vh)}
 .box .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .box label.opt{display:flex;gap:8px;align-items:flex-start;padding:7px 9px;border:1px solid var(--line);border-radius:8px;margin:6px 0;cursor:pointer}
 .box label.opt input{accent-color:var(--gold);margin-top:3px}

@@ -856,7 +856,10 @@ function refresh(keepCur) {
   S.view = computeView();
   var g = $("grid"), frag = document.createDocumentFragment();
   S.view.forEach(function (id) { frag.appendChild(cards[id]); });
+  // on garde la hauteur et la position le temps de la reconstruction : pas de saut
+  var topKeep = g.scrollTop; g.style.minHeight = g.scrollHeight + "px";
   g.innerHTML = ""; g.appendChild(frag);
+  g.scrollTop = topKeep; g.style.minHeight = "";
   var i = S.view.indexOf(curId); S.cur = i >= 0 ? i : (S.view.length ? clamp(S.cur, 0, S.view.length - 1) : -1);
   S.photos.forEach(updCard); drawFilters(); drawPersons(); showPanel();
   $("bSim").textContent = /^similar:/.test(S.filter) ? "✖ Fermer les photos semblables (" + S.view.length + ")" : "🔍 Montrer les photos semblables";
@@ -2788,7 +2791,11 @@ async function learnStyle() {
 }
 $("bStyle").onclick = learnStyle;
 if (MYSTYLE) setTimeout(function () { $("styleInfo").textContent = "Style appris (" + MYSTYLE.n + " photos)"; }, 0);
-function dialog(html, cb) { $("dlgBox").innerHTML = html; $("dlg").classList.add("show"); dlgCb = cb || null; }
+function dialog(html, cb) {
+  var box = $("dlgBox"); box.innerHTML = html;
+  box.classList.toggle("fixe", /wizGrid|Préparation des aperçus/.test(html)); // hauteur stable pendant les étapes
+  $("dlg").classList.add("show"); dlgCb = cb || null;
+}
 function closeDialog() { $("dlg").classList.remove("show"); }
 // compteur de l'export : combien de photos partiront avec le choix actuel
 function updExpCount() {
