@@ -786,7 +786,7 @@ function updMinInfo() {
 function drawFilters() {
   updMinInfo();
   drawSessions();
-  function row(f) { var n = S.photos.filter(f[2]).length; return '<div class="flt' + (S.filter === f[0] ? " on" : "") + '" data-f="' + f[0] + '"><span>' + f[1] + "</span><span>" + n + "</span></div>"; }
+  function row(f) { var n = S.photos.filter(f[2]).length, pct = S.photos.length ? Math.round(100 * n / S.photos.length) : 0; return '<div class="flt' + (S.filter === f[0] ? " on" : "") + '" data-f="' + f[0] + '"><span>' + f[1] + "</span><span>" + n + " photo(s) · " + pct + " %</span></div>"; }
   $("filters").innerHTML = FILTERS.map(row).join("");
   $("issues").innerHTML = ISSUES.map(row).join("") + (S.dups && S.dups.some(function (g) { return g.some(function (id) { var q = S.byId[id]; return q && !q.dupOrig && q.status !== "R"; }); }) ? '<button id="bRejDup" class="mini" style="width:100%;margin-top:4px" data-tip="Rejette toutes les versions en double et garde l\'original de chaque photo (sans cadre, la plus grande, puis la plus ancienne)">Rejeter les doublons (garder les originaux)</button>' : "");
 }
@@ -813,7 +813,7 @@ function updCard(p) {
   if (c.className !== cls) c.className = cls;
   var extra = im.querySelectorAll(".sc,.tags,.grp"); Array.prototype.forEach.call(extra, function (x) { x.remove(); });
   if (p.a && !p.a.err) {
-    var sc = document.createElement("div"); sc.className = "sc " + (p.score >= 65 ? "g" : p.score >= 45 ? "m" : "b"); sc.textContent = p.score; im.appendChild(sc);
+    var sc = document.createElement("div"); sc.className = "sc " + (p.score >= 65 ? "g" : p.score >= 45 ? "m" : "b"); sc.textContent = p.score + " %"; im.appendChild(sc);
     var w = p.why || {rej: [], warn: []}, tg = document.createElement("div"); tg.className = "tags";
     w.rej.slice(0, 2).forEach(function (t) { tg.innerHTML += '<span class="tag r">' + esc(t) + "</span>"; });
     if (!w.rej.length) w.warn.filter(function (t) { return !/^Série/.test(t); }).slice(0, 1).forEach(function (t) { tg.innerHTML += '<span class="tag y">' + esc(t) + "</span>"; });
