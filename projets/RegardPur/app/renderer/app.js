@@ -2574,9 +2574,15 @@ $("bStyle").onclick = learnStyle;
 if (MYSTYLE) setTimeout(function () { $("styleInfo").textContent = "Style appris (" + MYSTYLE.n + " photos)"; }, 0);
 function dialog(html, cb) { $("dlgBox").innerHTML = html; $("dlg").classList.add("show"); dlgCb = cb || null; }
 function closeDialog() { $("dlg").classList.remove("show"); }
-$("bApropos").onclick = function () {
-  var b = window.RP_BUILD || {version: "?", date: "inconnue"};
-  dialog("<h3>Regard Pur</h3><p>Version <b>" + esc(b.version) + "</b></p><p>Fabriquée le <b>" + esc(b.date) + "</b></p><div style='text-align:right;margin-top:12px'><button onclick='closeDialog()'>Fermer</button></div>");
+function cmpVer(a, b) { var x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (var i = 0; i < Math.max(x.length, y.length); i++) { var d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; }
+$("bApropos").onclick = async function () {
+  var b = window.RP_BUILD || {version: "?", date: "inconnue"}, off = null;
+  try { if (window.RPNative && RPNative.versionOfficielle) off = await RPNative.versionOfficielle(); } catch (e) {}
+  var etat = !off ? "<p>Impossible de vérifier la dernière version publiée (pas de connexion ?).</p>"
+    : cmpVer(off, b.version) > 0 ? "<p style='color:#e0a040'><b>Nouvelle version " + esc(off) + " disponible</b> sur la page officielle.</p>"
+    : cmpVer(off, b.version) < 0 ? "<p style='color:#5aa2ff'>Cette version (" + esc(b.version) + ") est plus récente que la version publiée (" + esc(off) + ").</p>"
+    : "<p style='color:#5fd068'><b>Tu as la dernière version publiée</b> (" + esc(off) + ").</p>";
+  dialog("<h3>Regard Pur</h3><p>Version <b>" + esc(b.version) + "</b></p><p>Fabriquée le <b>" + esc(b.date) + "</b></p>" + etat + "<div style='text-align:right;margin-top:12px'><button onclick='closeDialog()'>Fermer</button></div>");
 };
 $("dlg").addEventListener("click", function (e) {
   if (e.target === $("dlg")) { closeDialog(); return; }

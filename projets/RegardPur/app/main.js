@@ -71,6 +71,11 @@ app.whenReady().then(() => {
 // l'installateur (complet ou essai, selon la version installee) est telecharge, lance, et Regard Pur se ferme.
 // Rien n'est envoye : on lit seulement le petit fichier de version.
 const DEPOT_RP = 'https://github.com/dargerejm-oss/JM-LAB-PRO-ANDROID/releases/download/regardpur/';
+// bouton A propos : numero de la derniere version publiee (lu par le PC, pas par la page)
+ipcMain.handle('versionOfficielle', async () => {
+  try { const r = await fetch(DEPOT_RP + 'version.json', {cache: 'no-store'}); if (!r.ok) return null; return String((await r.json()).version || '') || null; }
+  catch (e) { return null; }
+});
 function plusRecente(a, b) {
   const x = String(a).split('.').map(n => parseInt(n, 10) || 0), y = String(b).split('.').map(n => parseInt(n, 10) || 0);
   for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); }
