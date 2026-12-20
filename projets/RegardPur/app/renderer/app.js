@@ -779,9 +779,17 @@ function fnOf(k) {
   if (/^person:/.test(k)) { var o = PERS[+k.slice(7)]; return function (p) { return !!(o && o.ids[p.id]); }; }
   if (/^similar:/.test(k)) { var ref = S.byId[k.slice(8)]; return function (p) { return !!ref && simDist(ref, p) <= 26; }; }
   var f = FILTERS.concat(ISSUES).filter(function (x) { return x[0] === k; })[0]; return f ? f[2] : FILTERS[0][2]; }
+function ruleExcl() { return Array.prototype.map.call(document.querySelectorAll(".exc:checked"), function (c) { return c.value; }); }
+// une photo correspond a la regle si son score est au-dessus du seuil et si elle n'a aucun des defauts exclus
+function ruleMatch(p) {
+  if ((p.score || 0) < minScoreVal()) return false;
+  var ex = ruleExcl();
+  for (var k = 0; k < ex.length; k++) { var d = ISSUES.filter(function (x) { return x[0] === ex[k]; })[0]; if (d && d[2](p)) return false; }
+  return true;
+}
 function updMinInfo() {
-  var m = minScoreVal(), n = S.photos.filter(function (p) { return (p.score || 0) >= m; }).length, e = $("sMinInfo");
-  if (e) e.innerHTML = "<b>" + n + " photo(s)</b> ont un score d'au moins " + m + " sur 100 · <b>" + S.sel.size + "</b> sélectionnée(s).";
+  var list = S.photos.filter(ruleMatch), n = list.length, tot = S.photos.length, pct = tot ? Math.round(100 * n / tot) : 0, e = $("sMinInfo");
+  if (e) e.innerHTML = "<b>" + n + " photo(s)</b> correspondent à la règle (<b>" + pct + " %</b> de " + tot + ").<br>Sélectionnées en ce moment : <b>" + S.sel.size + "</b>.";
 }
 function drawFilters() {
   updMinInfo();
@@ -878,7 +886,10 @@ try { var sz = localStorage.getItem("rp_size"); if (sz) { $("rSize").value = sz;
 $("sSort").addEventListener("change", function () { refresh(); });
 $("sMinScore").addEventListener("input", function () { refresh(); });
 $("sMinOn") && $("sMinOn").addEventListener("change", function () { refresh(); });
-$("bSelScore").addEventListener("click", function () { var m = minScoreVal(), ids = S.photos.filter(function (p) { return (p.score || 0) >= m; }).map(function (p) { return p.id; }); S.sel = new Set(ids); S.photos.forEach(updCard); showPanel(); updMinInfo(); toast(ids.length + " photo(s) sélectionnée(s) (score d'au moins " + m + ")."); });
+$("bRuleSel").addEventListener("click", function () { var ids = S.photos.filter(ruleMatch).map(function (p) { return p.id; }); S.sel = new Set(ids); S.photos.forEach(updCard); showPanel(); updMinInfo(); toast(ids.length + " photo(s) sélectionnée(s)."); });
+$("bRuleKeep").addEventListener("click", function () { var L = S.photos.filter(ruleMatch); if (!L.length) { toast("Aucune photo ne correspond à la règle."); return; } setStatus("P", L); updMinInfo(); toast(L.length + " photo(s) gardée(s). Annulable avec Ctrl+Z."); });
+$("bRuleRej").addEventListener("click", function () { var L = S.photos.filter(ruleMatch); if (!L.length) { toast("Aucune photo ne correspond à la règle."); return; } setStatus("X", L); updMinInfo(); toast(L.length + " photo(s) rejetée(s). Annulable avec Ctrl+Z."); });
+document.addEventListener("change", function (e) { if (e.target && e.target.classList && e.target.classList.contains("exc")) updMinInfo(); });
 $("sCat").addEventListener("change", function () { rescore(); refresh(); saveSoon(); });
 $("tClient").addEventListener("change", function () { saveSoon(); });
 $("cGroup").addEventListener("change", function () { S.openGroup = -1; refresh(); });
