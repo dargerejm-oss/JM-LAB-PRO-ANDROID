@@ -107,7 +107,8 @@
       <label class="sel full">Trier par
         <select id="sSort"><option value="date">Date de prise de vue</option><option value="score">Score (meilleures d'abord)</option><option value="name">Nom du fichier</option></select>
       </label>
-      <label class="sel full">Score minimum (0 à 100, 0 = pas de limite)
+      <label class="ck"><input type="checkbox" id="sMinOn"> Filtrer par score minimum</label>
+      <label class="sel full">Score minimum (0 à 100)
         <input type="number" id="sMinScore" min="0" max="100" step="1" value="0" data-tip="Ne montre que les photos dont le score est au-dessus de ce chiffre">
         <div id="sMinInfo" class="small" style="margin-top:4px"></div>
       </label>
