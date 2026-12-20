@@ -543,7 +543,7 @@ function done(p, r) {
   p.a = r; p.score = score(p); p.why = reasons(p); runDesc(); queueNima(p);
   doneN++; prog(); updCard(p);
   if (S.view[S.cur] === p.id) showPanel();
-  if (doneN >= totalN) { S.analysing = false; prog(); rescore(); refresh(); saveSoon(); toast("Analyse terminée : " + totalN + " photos. Touchez <b>✨ Tri automatique</b> ou triez vous-même (P / X)."); }
+  if (doneN >= totalN) { S.analysing = false; prog(); rescore(); refresh(); saveSoon(); if (PENDING_BOUCLE) { PENDING_BOUCLE = false; setTimeout(autoBoucle, 400); } toast("Analyse terminée : " + totalN + " photos. Touchez <b>✨ Tri automatique</b> ou triez vous-même (P / X)."); }
   else if (doneN % 25 === 0) { rescore(); refresh(); saveSoon(); }
 }
 /* barre de travail en bas de l'ecran : operation en cours, sablier, progression, pourcentage, temps passe et temps restant */
@@ -3178,7 +3178,14 @@ fitSub();
 
 /* boucle automatique : gros sablier 3D affiché pendant tout le travail (tri, corrections, export) */
 var LASTJ = null;
+var PENDING_BOUCLE = false;
 async function autoBoucle() {
+  // analyse des photos encore en cours : la boucle attend toute seule la fin, le sablier reste affiché
+  if (S.analysing) {
+    PENDING_BOUCLE = true; $("boucleOv").hidden = false;
+    LASTJ = {ph: "en attente : l'analyse des photos n'est pas finie", det: "la boucle démarrera toute seule", f: doneN / Math.max(1, totalN), el: 0};
+    bkTick(); return;
+  }
   $("boucleOv").hidden = false; bkTick();
   try { await autoBoucleCore(); } finally { $("boucleOv").hidden = true; }
 }
