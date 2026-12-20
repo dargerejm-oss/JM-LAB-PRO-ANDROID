@@ -2600,7 +2600,7 @@ $("bApropos").onclick = async function () {
     : cmpVer(off, b.version) > 0 ? "<p style='color:#e0a040'><b>Nouvelle version " + esc(off) + " disponible</b> sur la page officielle.</p>"
     : cmpVer(off, b.version) < 0 ? "<p style='color:#5aa2ff'>Cette version (" + esc(b.version) + ") est plus récente que la version publiée (" + esc(off) + ").</p>"
     : "<p style='color:#5fd068'><b>Tu as la dernière version publiée</b> (" + esc(off) + ").</p>";
-  dialog("<h3>Regard Pur</h3><p>Version <b>" + esc(b.version) + "</b></p><p>Fabriquée le <b>" + esc(b.date) + "</b></p>" + etat + "<div style='text-align:right;margin-top:12px'><button onclick='closeDialog()'>Fermer</button></div>");
+  dialog("<h3>Regard Pur</h3><p>Version <b>" + esc(b.version) + "</b></p><p>Fabriquée le <b>" + esc(b.date) + "</b></p>" + etat + "<div style='text-align:right;margin-top:12px'><button data-c='fermer'>Fermer</button></div>");
 };
 $("dlg").addEventListener("click", function (e) {
   if (e.target === $("dlg")) { closeDialog(); return; }
