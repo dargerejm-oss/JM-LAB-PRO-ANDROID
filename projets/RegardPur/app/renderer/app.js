@@ -1385,7 +1385,24 @@ function qualOf(a, k) { // ce qu'on attend de chaque correction
   if (k === "scu") return {v: -(a.noiseView || 0), txt: "bruit " + String(Math.round((a.noiseView || 0) * 10) / 10).replace(".", ","), sh: sh};
   return {v: sh || 0, txt: "netteté " + Math.round(sh || 0), sh: sh};
 }
+/* annulation de la derniere correction automatique : on garde l'etat d'avant pour chaque photo (ecrase a chaque correction) */
+function cloneFix(x) { return x == null ? x : JSON.parse(JSON.stringify(x)); }
+function snapFix(p) { p.fixSnap = {dev: cloneFix(p.dev), ai: p.ai || null, ret: cloneFix(p.ret), adj: cloneFix(p.adj), heals: cloneFix(p.heals), rot: p.rot}; }
+function updUndoFix() { var any = S.photos.some(function (p) { return !!p.fixSnap; }); ["bUndoFix", "dvUndoFix"].forEach(function (id) { var b = $(id); if (b) b.disabled = !any; }); }
+function fixUndo(list) {
+  var n = 0;
+  list.forEach(function (p) {
+    if (!p.fixSnap) return; var s = p.fixSnap;
+    p.dev = s.dev; p.ai = s.ai; p.ret = s.ret; p.adj = s.adj; p.heals = s.heals; p.rot = s.rot; p.fixSnap = null;
+    if (p.editThumb) { URL.revokeObjectURL(p.editThumb); p.editThumb = null; }
+    full.cache.delete(p.id); updCard(p); n++;
+  });
+  saveSoon(); updUndoFix();
+  var pc = S.byId[S.view[S.cur]]; if (pc) { devShow(pc); adjShow(pc); rpPreview(); }
+  toast(n ? (n > 1 ? n + " photos remises" : "Photo remise") + " dans leur état d'avant la correction." : "Rien à annuler : lancez d'abord « Corriger les problèmes ».", 5000);
+}
 async function fixRun(list) {
+  list.forEach(snapFix); updUndoFix();
   var n = 0, none = 0, ai = AI.ok && N && $("fixAi").checked, gains = [], skipped = {};
   list.forEach(function (p) { var d = fixPhoto(p); if (d) { p.dev = d; n++; updCard(p); } else none++; });
   // on passe tout de suite dans Édition (profils, reglages) : l'IA continue en arriere-plan, avec la barre en bas
@@ -1442,6 +1459,8 @@ try { $("fixAi").checked = localStorage.getItem("rp_fixai") === "1"; } catch (e)
 $("fixAi").addEventListener("change", function () { try { localStorage.setItem("rp_fixai", $("fixAi").checked ? "1" : "0"); } catch (e) {} });
 $("bFix").onclick = function () { fixRun(fixTargets()); };
 $("dvFix").onclick = function () { fixRun(fixTargets()); };
+$("bUndoFix").onclick = function () { fixUndo(fixTargets()); };
+$("dvUndoFix").onclick = function () { fixUndo(fixTargets()); };
 
 /* courbe : points a tirer */
 var CRV = {pts: null, drag: -1, ch: "m"};
