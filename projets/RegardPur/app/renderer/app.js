@@ -561,6 +561,7 @@ function jobRender() {
   b.classList.add("show"); document.body.classList.add("jobOn");
   $("jbStop").style.display = AIJ || S.exporting ? "" : "none"; $("jbStop").disabled = !!(AI.stop || S.stopExp);
   var f = Math.max(0, Math.min(1, J.done)), el = (Date.now() - (J.t0 || Date.now())) / 1000;
+  LASTJ = {ph: J.ph, det: J.det, f: f, el: el};
   // couleur du sable : rouge au debut, orange, jaune, puis vert fonce quand c'est termine
   var hue = Math.round(f * 130), lig = Math.round(52 - Math.max(0, f - 0.6) * 40); b.style.setProperty("--sand", "hsl(" + hue + ",85%," + lig + "%)");
   $("jbPh").textContent = J.ph ? "Phase : " + J.ph : "";
@@ -984,7 +985,7 @@ function autoCull() {
 
 /* boucle automatique : rejette rafales, doublons, sous 77, flous, mal exposees, cadrage coupe, yeux fermes, visages tournes ;
    corrige ensuite les photos gardees. Les choix faits a la main ne sont jamais changes. Rien n'est efface du disque. */
-async function autoBoucle() {
+async function autoBoucleCore() {
   if (S.analysing) { toast("Attendez la fin de l'analyse…"); return; }
   rescore();
   var SEUIL = 77, SEUIL_NIMA = 65, defauts = /tourn|coupé|Netteté|bougé|Yeux|Très sombre|Très surexposée|Fond très/, rejetees = [], gardees = [];
@@ -3174,3 +3175,21 @@ function fitSub() {
 window.addEventListener("resize", fitSub);
 if (window.MutationObserver && $("sub")) new MutationObserver(fitSub).observe($("sub"), {subtree: true, attributes: true, attributeFilter: ["class", "hidden"]});
 fitSub();
+
+/* boucle automatique : gros sablier 3D affiché pendant tout le travail (tri, corrections, export) */
+var LASTJ = null;
+async function autoBoucle() {
+  $("boucleOv").hidden = false; bkTick();
+  try { await autoBoucleCore(); } finally { $("boucleOv").hidden = true; }
+}
+function bkTick() {
+  var ov = $("boucleOv"); if (!ov || ov.hidden) return;
+  var L = LASTJ || {}, f = L.f || 0, el = L.el || 0;
+  $("bkPh").textContent = L.ph ? "Phase : " + L.ph : "Préparation…";
+  $("bkDet").textContent = L.det || "";
+  $("bkPct").textContent = Math.floor(f * 100) + " %";
+  $("bkFill").style.width = (f * 100).toFixed(1) + "%";
+  $("bkTime").textContent = "écoulé " + dureeTxt(el) + (f > 0 && f < 1 && el > 20 ? " · reste ≈ " + dureeTxt(el / f - el) : "");
+  ov.style.setProperty("--sand", "hsl(" + Math.round(f * 130) + ",85%," + Math.round(52 - Math.max(0, f - 0.6) * 40) + "%)");
+}
+setInterval(bkTick, 300);

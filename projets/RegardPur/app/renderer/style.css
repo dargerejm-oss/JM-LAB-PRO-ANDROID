@@ -444,3 +444,19 @@ body.jobOn #toast{bottom:74px}
 #bBoucle.boucle{background:linear-gradient(135deg,#f5d76e,#d4af37 55%,#b8921f);color:#111;border:2px solid #fff3b0;font-weight:800;font-size:15px;padding:8px 16px;box-shadow:0 0 0 2px #d4af3755,0 2px 10px #d4af3766;margin-left:10px}
 #bBoucle.boucle:hover:not(:disabled){filter:brightness(1.08)}
 #bBoucle.boucle:disabled{opacity:.45}
+
+/* gros sablier 3D de la boucle automatique (comme Clean Smart Android) */
+#boucleOv{position:fixed;inset:0;z-index:60;background:#000c;display:flex;align-items:center;justify-content:center}
+#boucleOv[hidden]{display:none}
+.bkBox{background:#161a21;border:2px solid var(--gold);border-radius:18px;padding:22px 28px;width:min(440px,90vw);text-align:center;color:var(--txt);--sand:hsl(0,85%,50%)}
+.bkBox h2{margin:0 0 12px;color:var(--gold);font-size:22px}
+.hg3.big{width:120px;height:160px;margin:0 auto 8px}
+.hg3.big .hgIn::before,.hg3.big .hgIn::after{height:8px}
+.hg3.big .hgTop,.hg3.big .hgBot{left:10px;right:10px;height:56px}
+.hg3.big .hgTop{top:8px}.hg3.big .hgBot{bottom:8px}
+.hg3.big .hgFlow{top:66px;height:28px;width:3px;margin-left:-1.5px}
+#bkPct{display:block;font-size:36px;color:var(--sand);transition:color .6s}
+.bkTrack{height:18px;border-radius:9px;background:#0006;box-shadow:inset 0 1px 3px #000;overflow:hidden;margin:8px 0}
+#bkFill{height:100%;width:0;border-radius:9px;background:var(--sand);transition:width .4s,background .6s}
+.bkBox p{margin:5px 0;font-size:15px}
+.bkBox .bkNote{color:var(--mut);font-size:12px;margin-top:12px}
