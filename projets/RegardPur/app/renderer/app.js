@@ -875,7 +875,8 @@ function refresh(keepCur) {
   g.innerHTML = ""; g.appendChild(frag);
   g.scrollTop = topKeep; g.style.minHeight = "";
   var i = S.view.indexOf(curId); S.cur = i >= 0 ? i : (S.view.length ? clamp(S.cur, 0, S.view.length - 1) : -1);
-  S.photos.forEach(updCard); drawFilters(); drawPersons(); showPanel();
+  // seules les cartes affichees sont mises a jour (les autres le seront quand elles reviendront dans la grille)
+  S.view.forEach(function (id) { if (S.byId[id]) updCard(S.byId[id]); }); drawFilters(); drawPersons(); showPanel();
   $("bSim").textContent = /^similar:/.test(S.filter) ? "✖ Fermer les photos semblables (" + S.view.length + ")" : "🔍 Montrer les photos semblables";
   if (keepCur !== false) scrollToCur();
 }
@@ -901,7 +902,9 @@ $("grid").addEventListener("dblclick", function (e) { var c = e.target.closest("
 $("rSize").addEventListener("input", function () { $("grid").style.setProperty("--sz", this.value + "px"); try { localStorage.setItem("rp_size", this.value); } catch (e) {} });
 try { var sz = localStorage.getItem("rp_size"); if (sz) { $("rSize").value = sz; $("grid").style.setProperty("--sz", sz + "px"); } var st = localStorage.getItem("rp_strict"); if (st) $("sStrict").value = st; } catch (e) {}
 $("sSort").addEventListener("change", function () { refresh(); });
-$("sMinScore").addEventListener("input", function () { refresh(); });
+// le score se tape au clavier : on ne reconstruit la grille qu'une fois la saisie finie (pas a chaque touche)
+var msT = null;
+$("sMinScore").addEventListener("input", function () { if (typeof updMinInfo === "function") updMinInfo(); clearTimeout(msT); msT = setTimeout(function () { refresh(); }, 250); });
 $("sMinOn") && $("sMinOn").addEventListener("change", function () { refresh(); });
 $("bRuleSel").addEventListener("click", function () { var ids = S.photos.filter(ruleMatch).map(function (p) { return p.id; }); S.sel = new Set(ids); S.photos.forEach(updCard); showPanel(); updMinInfo(); toast(ids.length + " photo(s) sélectionnée(s)."); });
 $("bRuleKeep").addEventListener("click", function () { var L = S.photos.filter(ruleMatch); if (!L.length) { toast("Aucune photo ne correspond à la règle."); return; } setStatus("P", L); updMinInfo(); toast(L.length + " photo(s) gardée(s). Annulable avec Ctrl+Z."); });
