@@ -2522,7 +2522,10 @@ async function doGallery(list, title) {
   var safe = title.replace(/[\\\/:*?"<>|]+/g, "_").trim() || "Galerie", gid = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   var html = RPGAL.build({gid: gid, title: title, message: GAL.msg, client: ($("tClient").value || "").trim(), email: GAL.mail, allowDl: GAL.dl, lang: GAL.lang, items: items});
   // dossier fixe et visible : Images\Regard Pur\Galeries (quel que soit le dossier de photos ouvert)
-  var dir = join(await N.picturesDir(), "Regard Pur", "Galeries"), file = join(dir, "Galerie " + safe + ".html");
+  // date et heure dans le nom : une nouvelle galerie ne remplace jamais une ancienne du meme nom
+  var dt = new Date(), pd = function (n) { return (n < 10 ? "0" : "") + n; };
+  var stamp = pd(dt.getDate()) + "-" + pd(dt.getMonth() + 1) + "-" + dt.getFullYear() + " " + pd(dt.getHours()) + "h" + pd(dt.getMinutes());
+  var dir = join(await N.picturesDir(), "Regard Pur", "Galeries"), file = join(dir, "Galerie " + safe + " " + stamp + ".html");
   try { await N.writeText(file, html); if (!(await N.exists(join(dir, ".regardpur-export")))) await N.writeText(join(dir, ".regardpur-export"), "Dossier cree par Regard Pur"); }
   catch (e) { dialog("<h3>Galerie</h3><p>Impossible d'enregistrer la galerie : " + esc(e.message || e) + "</p><div class='row'><button class='pri' data-c='ok'>OK</button></div>"); return; }
   var mo = Math.max(0.1, Math.round(html.length / 1048576 * 10) / 10);
