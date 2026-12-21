@@ -2503,7 +2503,7 @@ async function galImage(bytes, max, wm) {
   return {big: big, th: await blobUrl64(await t.convertToBlob({type: "image/jpeg", quality: 0.8})), w: w, h: h};
 }
 async function doGallery(list, title) {
-  var items = [], err = 0, max = +GAL.size || 2048;
+  var items = [], err = 0, errMsg = "", max = +GAL.size || 2048;
   S.analysing = true; totalN = list.length; doneN = 0; S.t0 = Date.now(); S.jobOp = "Export"; S.jobPh = "galerie pour le client"; prog();
   S.exporting = true; S.stopExp = false;
   for (var i = 0; i < list.length && !S.stopExp; i++) {
@@ -2514,18 +2514,19 @@ async function doGallery(list, title) {
       var jpg = await developOne(p, st || {rotOnly: true, rot: 0, q: 92});
       var im = await galImage(jpg, max, GAL.wm);
       items.push({id: p.id, name: p.name, w: im.w, h: im.h, th: im.th, big: im.big});
-    } catch (e) { err++; }
+    } catch (e) { err++; if (!errMsg) errMsg = p.name + " : " + (e && e.message ? e.message : String(e)); }
     doneN = i + 1; prog();
   }
   S.exporting = false; S.analysing = false; prog();
-  if (!items.length) { dialog("<h3>Galerie</h3><p>Aucune photo n'a pu être préparée.</p><div class='row'><button class='pri' data-c='ok'>OK</button></div>"); return; }
+  if (!items.length) { dialog("<h3>Galerie</h3><p>Aucune photo n'a pu être préparée.</p>" + (errMsg ? "<p class='small' style='color:var(--rej)'>Première erreur : " + esc(errMsg) + "</p>" : "") + "<div class='row'><button class='pri' data-c='ok'>OK</button></div>"); return; }
   var safe = title.replace(/[\\\/:*?"<>|]+/g, "_").trim() || "Galerie", gid = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   var html = RPGAL.build({gid: gid, title: title, message: GAL.msg, client: ($("tClient").value || "").trim(), email: GAL.mail, allowDl: GAL.dl, lang: GAL.lang, items: items});
-  var dir = join(S.dir, "Galeries"), file = join(dir, "Galerie " + safe + ".html");
+  // dossier fixe et visible : Images\Regard Pur\Galeries (quel que soit le dossier de photos ouvert)
+  var dir = join(await N.picturesDir(), "Regard Pur", "Galeries"), file = join(dir, "Galerie " + safe + ".html");
   try { await N.writeText(file, html); if (!(await N.exists(join(dir, ".regardpur-export")))) await N.writeText(join(dir, ".regardpur-export"), "Dossier cree par Regard Pur"); }
   catch (e) { dialog("<h3>Galerie</h3><p>Impossible d'enregistrer la galerie : " + esc(e.message || e) + "</p><div class='row'><button class='pri' data-c='ok'>OK</button></div>"); return; }
   var mo = Math.max(0.1, Math.round(html.length / 1048576 * 10) / 10);
-  dialog("<h3>♥ Galerie créée</h3><p>" + items.length + " photo(s) dans <b>Galerie " + esc(safe) + ".html</b> (" + String(mo).replace(".", ",") + " Mo), dans le sous-dossier <b>Galeries</b>." + (err ? "<br><span style='color:var(--rej)'>" + err + " photo(s) n'ont pas pu être ajoutées.</span>" : "") + (S.stopExp ? "<br>Arrêtée avant la fin : seules les photos déjà prêtes y sont." : "") + "</p>" +
+  dialog("<h3>♥ Galerie créée</h3><p>" + items.length + " photo(s) dans <b>Galerie " + esc(safe) + ".html</b> (" + String(mo).replace(".", ",") + " Mo).<br>Enregistrée ici : <b>" + esc(file) + "</b>" + (err ? "<br><span style='color:var(--rej)'>" + err + " photo(s) n'ont pas pu être ajoutées." + (errMsg ? " Première erreur : " + esc(errMsg) : "") + "</span>" : "") + (S.stopExp ? "<br>Arrêtée avant la fin : seules les photos déjà prêtes y sont." : "") + "</p>" +
     "<p class='small'><b>Pour l'envoyer :</b> joignez ce fichier à un e-mail s'il est petit (moins de 20 Mo), sinon envoyez-le avec WeTransfer, Google Drive, Dropbox… Le client l'ouvre d'un double-clic (ou depuis ses téléchargements sur téléphone), met un cœur sur ses photos et vous renvoie ses choix. Ensuite : « Importer les choix du client ».</p>" +
     "<div class='row'><button data-c='see'>👁 Voir la galerie</button><button data-c='show'>📂 Montrer le fichier</button><button class='pri' data-c='ok'>OK</button></div>",
     function (k) { if (k === "see") N.openPath(file); if (k === "show") N.showItem(file); });
